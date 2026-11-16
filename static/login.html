@@ -3,142 +3,278 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login - Student Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <title>Sign in · CampusDesk</title>
+  <meta name="description" content="Attendance and marks portal for students, teachers and administrators.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
 </head>
 <body>
-  <header>
-    <div class="logo">🎓</div>
-    <div>
-      <h1>Student <span>Dashboard</span></h1>
-      <p><i class="live"></i> ATTENDANCE &amp; MARKS PORTAL<span class="cursor">_</span></p>
-    </div>
-  </header>
+  <div class="auth">
+    <section class="auth-hero">
+      <span class="hero-orb a"></span>
+      <span class="hero-orb b"></span>
+      <span class="hero-orb c"></span>
 
-  <div class="login-wrap">
-    <div class="box login-card tilt">
-      <h2>&gt; Login</h2>
+      <a class="brand" href="/">
+        <span class="brand-mark"><svg class="ico lg"><use href="#i-cap"/></svg></span>
+        <span class="brand-text">CampusDesk<small>Attendance &amp; marks</small></span>
+      </a>
 
-      <div class="roles">
-        <button class="on" onclick="pick('student', this)">🎓 Student</button>
-        <button onclick="pick('teacher', this)">📚 Teacher</button>
-        <button onclick="pick('admin', this)">🛡️ Admin</button>
+      <div class="hero-copy">
+        <span class="hero-pill"><i class="live-dot"></i> Attendance &amp; marks portal</span>
+        <h1>Every class counted.<br><em>Every mark in view.</em></h1>
+        <p>One clear place for students, teachers and administrators to track attendance, record marks and spot problems before they grow.</p>
+        <ul class="hero-points">
+          <li><span class="tick"><svg class="ico"><use href="#i-check"/></svg></span> Live attendance percentage with a 75% safety alert</li>
+          <li><span class="tick"><svg class="ico"><use href="#i-check"/></svg></span> Subject-wise marks, merit lists and class insights</li>
+          <li><span class="tick"><svg class="ico"><use href="#i-check"/></svg></span> Secured accounts with admin-assisted password recovery</li>
+        </ul>
+        <div class="hero-mock">
+          <div class="m-row">
+            <span class="m-title"><svg class="ico"><use href="#i-trend"/></svg> Overall attendance</span>
+            <span class="badge green"><i class="dot"></i> Safe</span>
+          </div>
+          <div class="m-value">92.4%<span>+4.1%</span></div>
+          <div class="m-bar"><i style="width:92%"></i></div>
+          <div class="m-chips">
+            <span class="m-chip good">24 classes attended</span>
+            <span class="m-chip">2 can be skipped</span>
+            <span class="m-chip">CSE-3-A</span>
+          </div>
+        </div>
       </div>
 
-      <label class="field" id="uLabel">Roll No</label>
-      <input id="u" placeholder="e.g. 22CS001" autocomplete="username">
+      <p class="hero-foot">© 2026 CampusDesk · Built for a simpler college day.</p>
+    </section>
 
-      <label class="field">Password</label>
-      <input id="p" type="password" placeholder="••••••" autocomplete="current-password">
+    <section class="auth-side">
+      <div class="auth-card">
+        <a class="brand mobile-brand" href="/">
+          <span class="brand-mark"><svg class="ico lg"><use href="#i-cap"/></svg></span>
+          <span class="brand-text">CampusDesk<small>Attendance &amp; marks</small></span>
+        </a>
 
-      <div class="msg" id="msg"></div>
-      <button class="btn" onclick="doLogin()">LOGIN &gt;</button>
-      <div class="hint" style="margin-top:12px"><a href="#" onclick="openForgot(); return false" style="color:var(--cyan)">Forgot password?</a></div>
+        <div class="auth-head">
+          <h2>Welcome back</h2>
+          <p>Sign in to open your dashboard.</p>
+        </div>
 
-      <div class="hint" id="hint">First login: your password is the same as your roll no. Change it after logging in.</div>
-    </div>
+        <div class="roles" role="tablist" aria-label="Account type">
+          <button type="button" class="on" data-role="student" onclick="pick('student', this)">
+            <svg class="ico"><use href="#i-cap"/></svg> Student
+          </button>
+          <button type="button" data-role="teacher" onclick="pick('teacher', this)">
+            <svg class="ico"><use href="#i-book"/></svg> Teacher
+          </button>
+          <button type="button" data-role="admin" onclick="pick('admin', this)">
+            <svg class="ico"><use href="#i-shield"/></svg> Admin
+          </button>
+        </div>
+
+        <form id="loginForm" autocomplete="on">
+          <label class="field" id="uLabel" for="u">Roll number</label>
+          <div class="input-wrap">
+            <svg class="ico"><use href="#i-user"/></svg>
+            <input id="u" name="username" placeholder="e.g. 22CS001" autocomplete="username" required>
+          </div>
+
+          <label class="field" for="p" style="margin-top:14px">Password</label>
+          <div class="input-wrap">
+            <svg class="ico"><use href="#i-lock"/></svg>
+            <input id="p" name="password" type="password" class="pw" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" class="peek" id="peek" aria-label="Show password" onclick="togglePeek()">
+              <svg class="ico"><use href="#i-eye"/></svg>
+            </button>
+          </div>
+
+          <div class="msg" id="msg" role="alert"></div>
+          <button class="btn block" id="loginBtn" type="submit">Sign in <svg class="ico"><use href="#i-arrow-right"/></svg></button>
+
+          <div class="auth-extra">
+            <span class="muted" style="font-size:12.5px">Protected by login limits</span>
+            <a href="#" onclick="openForgot(); return false">Forgot password?</a>
+          </div>
+        </form>
+
+        <div class="auth-hint">
+          <svg class="ico"><use href="#i-info"/></svg>
+          <span id="hint">First login: your password is the same as your roll number. You will be asked to change it.</span>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="/static/common.js"></script>
   <script>
     let role = "student";
-    const texts = {
-      student: ["Roll No", "e.g. 22CS001", "First login: your password is the same as your roll no. Change it after logging in."],
-      teacher: ["Username", "your teacher username", "Your username and first password are given by the admin."],
-      admin:   ["Username", "admin", "Only the college admin can use this."]
+
+    const TEXTS = {
+      student: ["Roll number", "e.g. 22CS001",
+        "First login: your password is the same as your roll number. You will be asked to change it."],
+      teacher: ["Username", "your teacher username",
+        "Your username and first password are provided by the admin."],
+      admin: ["Username", "admin username",
+        "Administrator access. Keep this account and its recovery code private."]
     };
 
     function pick(r, btn) {
       role = r;
       document.querySelectorAll(".roles button").forEach(b => b.classList.remove("on"));
       btn.classList.add("on");
-      document.getElementById("uLabel").textContent = texts[r][0];
-      document.getElementById("u").placeholder = texts[r][1];
-      document.getElementById("hint").textContent = texts[r][2];
-      document.getElementById("msg").textContent = "";
+      document.getElementById("uLabel").textContent = TEXTS[r][0];
+      document.getElementById("u").placeholder = TEXTS[r][1];
+      document.getElementById("hint").textContent = TEXTS[r][2];
+      setMsg("");
     }
+
+    function setMsg(text, ok) {
+      const el = document.getElementById("msg");
+      el.textContent = text || "";
+      el.classList.toggle("ok", !!ok);
+    }
+
+    function togglePeek() {
+      const p = document.getElementById("p");
+      const show = p.type === "password";
+      p.type = show ? "text" : "password";
+      document.querySelector("#peek use").setAttribute("href", show ? "#i-eye-off" : "#i-eye");
+      document.getElementById("peek").setAttribute("aria-label", show ? "Hide password" : "Show password");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      await doLogin();
+    });
 
     async function doLogin() {
-      const msg = document.getElementById("msg");
+      const btn = document.getElementById("loginBtn");
       const username = document.getElementById("u").value.trim();
       const password = document.getElementById("p").value;
-      if (!username || !password) { msg.textContent = "> Enter username and password"; return; }
+      if (!username || !password) { setMsg("Enter your username and password"); return; }
 
-      const res = await fetch("/api/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
-      });
-      const data = await res.json();
-      if (!res.ok) { msg.textContent = "> " + data.error; return; }
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Signing in...';
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) { setMsg(data.error || "Unable to sign in"); return; }
 
-      if (data.role !== role) {
-        await fetch("/api/logout", { method: "POST" });
-        msg.textContent = "> This is a " + data.role + " account. Choose the " + data.role + " tab.";
-        return;
+        if (data.role !== role) {
+          await fetch("/api/logout", { method: "POST" });
+          setMsg("This is a " + data.role + " account. Choose the " + data.role + " tab above.");
+          return;
+        }
+        setMsg("Signed in. Opening your dashboard...", true);
+        location.href = "/" + data.role;
+      } catch (err) {
+        setMsg("Network error. Please try again.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Sign in <svg class="ico"><use href="#i-arrow-right"/></svg>';
       }
-      location.href = "/" + data.role;
     }
 
-    document.addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+    /* -------------------------------------------------- forgot password */
+    function field(id, label, type, ico, ph) {
+      return '<div class="field-group"><label class="field" for="' + id + '">' + label + "</label>" +
+        '<div class="input-wrap">' + icon(ico) +
+        '<input id="' + id + '" type="' + (type || "text") + '" placeholder="' + (ph || "") + '" autocomplete="off"></div></div>';
+    }
+
+    function openForgot() {
+      const isAdmin = role === "admin";
+      const body = isAdmin
+        ? '<div class="modal-note info">' + icon("info") +
+            "<span>Enter the recovery code you saved earlier, then choose a new password. The old code stops working after this.</span></div>" +
+          '<div style="height:14px"></div>' +
+          field("fUser", "Admin username", "text", "user", "admin username") +
+          field("fCode", "Recovery code", "text", "key", "XXXX-XXXX-XXXX-XXXX") +
+          field("fNew", "New password", "password", "lock", "At least 8 characters") +
+          field("fNew2", "Repeat new password", "password", "lock", "Type it again")
+        : '<div class="modal-note info">' + icon("info") +
+            "<span>Send a reset request to the admin. The admin will give you a temporary password in person.</span></div>" +
+          '<div style="height:14px"></div>' +
+          field("fUser", role === "student" ? "Roll number" : "Username", "text", "user", "Your username");
+
+      openModal({
+        title: "Forgot password",
+        subtitle: isAdmin ? "Recover access with your one-time recovery code." : "Ask the admin for a temporary password.",
+        body,
+        foot: '<button class="btn ghost" type="button" data-cancel>Cancel</button>' +
+              '<button class="btn" type="button" id="fGo">' + (isAdmin ? "Reset password" : "Send request") + "</button>",
+        onMount(root, close) {
+          const val = id => root.querySelector("#" + id).value.trim();
+          const msg = (text, ok) => {
+            let m = root.querySelector("#fMsg");
+            if (!m) {
+              m = document.createElement("div");
+              m.id = "fMsg";
+              m.className = "msg";
+              root.querySelector(".modal-body").appendChild(m);
+            }
+            m.textContent = text;
+            m.classList.toggle("ok", !!ok);
+          };
+          root.querySelector("[data-cancel]").onclick = close;
+
+          async function go() {
+            if (!isAdmin) {
+              if (!val("fUser")) return msg("Enter your username");
+              const r = await postJson("/api/forgot", { username: val("fUser") });
+              if (!r.ok) return msg(r.data.error || "Something went wrong");
+              root.querySelector(".modal-body").innerHTML =
+                '<div class="empty" style="border-style:solid;background:var(--success-soft);border-color:#c7f0e2">' +
+                icon("check-circle") + "<b>Request sent</b><small>Ask the admin for your temporary password. You will choose a new one at login.</small></div>";
+              root.querySelector("#fGo").remove();
+              return;
+            }
+            if (!val("fUser") || !val("fCode")) return msg("Enter your username and recovery code");
+            if (root.querySelector("#fNew").value !== root.querySelector("#fNew2").value)
+              return msg("The two new passwords do not match");
+            const btn = root.querySelector("#fGo");
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Working...';
+            const r = await postJson("/api/forgot-admin", {
+              username: val("fUser"),
+              code: val("fCode"),
+              new: root.querySelector("#fNew").value
+            });
+            btn.disabled = false;
+            btn.textContent = "Reset password";
+            if (!r.ok) return msg(r.data.error || "Something went wrong");
+
+            root.querySelector(".modal-body").innerHTML =
+              '<div class="empty" style="border-style:solid;background:var(--success-soft);border-color:#c7f0e2">' +
+              icon("check-circle") + "<b>Password changed</b><small>You can sign in with your new password now.</small></div>" +
+              '<div class="result"><b>Your new recovery code</b><span class="secret">' + esc(r.data.new_code) + "</span>" +
+              '<button class="btn small subtle" type="button" data-copy>' + icon("copy") + "Copy code</button></div>" +
+              '<p class="hint">The old recovery code no longer works. Save this new one somewhere safe.</p>';
+            root.querySelector("[data-copy]").onclick = () => copyText(r.data.new_code);
+            const foot = root.querySelector(".modal-foot");
+            foot.innerHTML = '<button class="btn" type="button" data-done>Done</button>';
+            foot.querySelector("[data-done]").onclick = close;
+            msg("");
+          }
+
+          root.querySelector("#fGo").onclick = go;
+          root.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+        }
+      });
+    }
+
+    async function postJson(url, body) {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      let data = {};
+      try { data = await r.json(); } catch (e) {}
+      return { ok: r.ok, data };
+    }
   </script>
-<script>
-async function postJson(url, body) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  let data = {};
-  try { data = await r.json(); } catch (e) {}
-  return { ok: r.ok, data };
-}
-
-function openForgot() {
-  const isAdmin = role === "admin";
-  const w = document.createElement("div");
-  w.style.cssText = "position:fixed;inset:0;z-index:200;background:rgba(2,6,12,.94);display:grid;place-items:center;padding:20px;overflow:auto";
-  const field = (id, label, type) => '<label class="field">' + label + '</label><input id="' + id + '" type="' + (type || "text") + '" autocomplete="off">';
-  w.innerHTML = '<div class="box login-card"><h2>&gt; Forgot password</h2>' + (isAdmin
-    ? '<div class="note">Enter your admin username, the recovery code you saved earlier, and a new password (min 8 characters).</div>' +
-      field("fUser", "Admin username") + field("fCode", "Recovery code (XXXX-XXXX-XXXX-XXXX)") +
-      field("fNew", "New password", "password") + field("fNew2", "Repeat new password", "password")
-    : '<div class="note">Enter your username (roll no for students). The admin will see your request and give you a temporary password in person.</div>' +
-      field("fUser", "Username / Roll no")) +
-    '<div class="msg" id="fMsg"></div><div id="fOut"></div>' +
-    '<button class="btn" id="fGo">' + (isAdmin ? "RESET PASSWORD" : "SEND REQUEST") + ' &gt;</button>' +
-    '<button class="btn" id="fClose" style="margin-top:10px;background:#1d3552;color:var(--cyan)">CLOSE</button></div>';
-  document.body.appendChild(w);
-
-  const say = (t, ok) => {
-    const m = document.getElementById("fMsg");
-    m.textContent = "> " + t;
-    m.style.color = ok ? "var(--green)" : "var(--red)";
-    m.style.textShadow = "none";
-  };
-  const val = id => document.getElementById(id).value.trim();
-
-  async function go() {
-    if (!val("fUser")) return say("Enter your username", false);
-    if (!isAdmin) {
-      const r = await postJson("/api/forgot", { username: val("fUser") });
-      return say(r.data.message || r.data.error || "Something went wrong", r.ok);
-    }
-    if (document.getElementById("fNew").value !== document.getElementById("fNew2").value)
-      return say("The two new passwords do not match", false);
-    const r = await postJson("/api/forgot-admin", {
-      username: val("fUser"), code: val("fCode"), new: document.getElementById("fNew").value
-    });
-    if (!r.ok) return say(r.data.error || "Something went wrong", false);
-    say("Password changed. You can log in now.", true);
-    document.getElementById("fOut").innerHTML =
-      '<div class="result"><div>Your NEW recovery code (the old one no longer works). Save it somewhere safe:</div>' +
-      '<div style="font-family:var(--pixel);font-size:13px;color:var(--yellow);margin:10px 0">' + r.data.new_code + '</div></div>';
-    document.getElementById("fGo").style.display = "none";
-  }
-  document.getElementById("fGo").onclick = go;
-  document.getElementById("fClose").onclick = () => w.remove();
-  w.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
-}
-</script>
 </body>
 </html>

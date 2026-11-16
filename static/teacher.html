@@ -3,118 +3,200 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Teacher - Student Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <title>Teacher panel · CampusDesk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
 </head>
 <body>
-  <header>
-    <div class="logo">📚</div>
-    <div>
-      <h1>Teacher <span>Panel</span></h1>
-      <p><i class="live"></i> ATTENDANCE &amp; MARKS<span class="cursor">_</span></p>
+  <header class="appbar">
+    <a class="brand" href="/teacher">
+      <span class="brand-mark"><svg class="ico lg"><use href="#i-book"/></svg></span>
+      <span class="brand-text">CampusDesk<small>Teacher panel</small></span>
+    </a>
+    <div class="userbar">
+      <a href="/admin" id="back" class="btn ghost small hide"><svg class="ico"><use href="#i-shield"/></svg> Admin panel</a>
+      <div class="user-chip">
+        <span class="avatar" id="avatar">TR</span>
+        <span class="u-meta"><span class="u-name" id="who">Teacher</span><span class="u-role" id="roleLabel">Teacher</span></span>
+      </div>
+      <button class="icon-btn danger" onclick="logout()" title="Sign out" aria-label="Sign out">
+        <svg class="ico"><use href="#i-logout"/></svg>
+      </button>
     </div>
-    <div class="userbar"><a href="/admin" id="back" class="hide"><button class="btn small">ADMIN</button></a><span id="who"></span><button class="btn small" onclick="logout()">LOGOUT</button></div>
   </header>
 
-  <main>
-    <div class="top-row">
-      <label>Subject</label>
-      <select id="sub" onchange="load()"></select>
-      <span id="klass" style="color:var(--cyan)"></span>
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow"><svg class="ico"><use href="#i-clipboard"/></svg> Classroom tools</span>
+        <h1>Attendance &amp; marks</h1>
+        <p>Mark today's attendance and keep every student's marks up to date.</p>
+      </div>
+      <div class="head-actions">
+        <label class="muted" for="sub" style="font-size:12.5px;font-weight:600">Subject</label>
+        <select id="sub" onchange="load()" aria-label="Subject"></select>
+        <span class="klass-chip" id="klass"><svg class="ico"><use href="#i-users"/></svg> <span>—</span></span>
+      </div>
     </div>
-    <div id="empty" class="box hide">No subject is assigned to you yet. Please ask the admin to assign one.</div>
+
+    <div id="empty" class="empty hide">
+      <svg class="ico"><use href="#i-book"/></svg>
+      <b>No subject assigned yet</b>
+      <small>Ask the admin to assign a subject to your account.</small>
+    </div>
 
     <div id="content" class="hide">
-      <div class="cards">
-        <div class="card c-red tilt"><span>🔴 Below 75%</span><b id="nRed">0</b></div>
-        <div class="card tilt" style="border-color:var(--yellow)"><span>🟡 Borderline (75-80%)</span><b id="nYel" style="color:var(--yellow);text-shadow:0 0 16px var(--yellow)">0</b></div>
-        <div class="card c-green tilt"><span>🟢 Safe (above 80%)</span><b id="nGrn">0</b></div>
+      <div class="cards stagger">
+        <div class="card">
+          <div class="stat-top">
+            <span class="stat-icon red"><svg class="ico"><use href="#i-alert"/></svg></span>
+            <span class="stat-label">Below 75%</span>
+          </div>
+          <span class="stat-value red" id="nRed">0</span>
+          <div class="stat-foot">students who need attention</div>
+        </div>
+        <div class="card">
+          <div class="stat-top">
+            <span class="stat-icon amber"><svg class="ico"><use href="#i-target"/></svg></span>
+            <span class="stat-label">Borderline · 75–80%</span>
+          </div>
+          <span class="stat-value amber" id="nYel">0</span>
+          <div class="stat-foot">close to the minimum</div>
+        </div>
+        <div class="card">
+          <div class="stat-top">
+            <span class="stat-icon green"><svg class="ico"><use href="#i-check-circle"/></svg></span>
+            <span class="stat-label">Safe · above 80%</span>
+          </div>
+          <span class="stat-value green" id="nGrn">0</span>
+          <div class="stat-foot">comfortably above the limit</div>
+        </div>
       </div>
 
       <div class="tabs">
-        <button class="on" onclick="tab('att', this)">✅ Attendance</button>
-        <button onclick="tab('mk', this)">📝 Marks</button>
-        <button onclick="tab('an', this); loadAnalysis()">📈 Analysis</button>
-        <button onclick="tab('pw', this)">🔒 Password</button>
+        <button class="on" onclick="tab('att', this)"><svg class="ico"><use href="#i-clipboard"/></svg> Attendance</button>
+        <button onclick="tab('mk', this)"><svg class="ico"><use href="#i-book"/></svg> Marks</button>
+        <button onclick="tab('an', this); loadAnalysis()"><svg class="ico"><use href="#i-chart"/></svg> Analysis</button>
+        <button onclick="tab('pw', this)"><svg class="ico"><use href="#i-lock"/></svg> Password</button>
       </div>
 
-      <!-- ATTENDANCE -->
+      <!-- attendance -->
       <section id="att" class="box">
-        <h3>Mark Attendance</h3>
-        <div class="top-row">
-          <label>Date</label><input id="date" type="date" onchange="load()">
-          <button class="btn small" onclick="setAll(true)">ALL PRESENT</button>
-          <button class="btn small del" onclick="setAll(false)">ALL ABSENT</button>
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-clipboard"/></svg> Mark attendance</h3>
+          <div class="form-row" style="gap:8px">
+            <input id="date" type="date" onchange="load()" aria-label="Attendance date">
+            <button class="btn ghost small" onclick="setAll(true)">All present</button>
+            <button class="btn ghost small" onclick="setAll(false)">All absent</button>
+          </div>
         </div>
+
         <div class="key">
-          <span><i style="background:var(--red)"></i>Below 75%</span>
-          <span><i style="background:var(--yellow)"></i>Borderline</span>
-          <span><i style="background:var(--green)"></i>Safe</span>
-          <span><i style="background:var(--muted)"></i>No classes yet</span>
+          <span><i style="background:var(--danger)"></i>Below 75%</span>
+          <span><i style="background:var(--warning)"></i>Borderline</span>
+          <span><i style="background:var(--success)"></i>Safe</span>
+          <span><i style="background:var(--border-strong)"></i>No classes yet</span>
         </div>
-        <div id="notice" class="notice hide">Attendance for this date is already saved. Saving again will update it.</div>
-        <div class="alist" id="alist"></div>
-        <button class="btn" onclick="saveAtt()">💾 SAVE ATTENDANCE</button>
+
+        <div id="notice" class="notice hide">
+          <svg class="ico"><use href="#i-info"/></svg>
+          Attendance for this date is already saved. Saving again will update it.
+        </div>
+
+        <div id="alist" class="alist"></div>
+        <button class="btn" onclick="saveAtt()"><svg class="ico"><use href="#i-check"/></svg> Save attendance</button>
       </section>
 
-      <!-- MARKS -->
+      <!-- marks -->
       <section id="mk" class="box hide">
-        <h3>Enter Marks</h3>
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-book"/></svg> Enter marks</h3>
+          <span class="box-sub">Leave a box empty if the mark is not entered yet</span>
+        </div>
         <div class="table-wrap">
           <table>
             <thead id="mHead"></thead>
             <tbody id="mBody"></tbody>
           </table>
         </div>
-        <div style="margin-top:16px"><button class="btn" onclick="saveAllMarks()">💾 SAVE ALL MARKS</button></div>
+        <div style="margin-top:16px">
+          <button class="btn" onclick="saveAllMarks()"><svg class="ico"><use href="#i-check"/></svg> Save all marks</button>
+        </div>
       </section>
 
-      <!-- ANALYSIS -->
+      <!-- analysis -->
       <section id="an" class="box hide">
-        <h3>Marks Analysis &amp; Merit List</h3>
-        <div class="top-row"><label>Show</label><select id="anField" onchange="loadAnalysis()"><option value="total">Total marks</option><option value="mid1">Mid 1</option><option value="mid2">Mid 2</option><option value="internal">Internal</option><option value="test">Class Test</option><option value="sem">Semester</option></select></div>
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-trophy"/></svg> Marks analysis &amp; merit list</h3>
+          <div class="top-row" style="margin:0">
+            <label for="anField">Show</label>
+            <select id="anField" onchange="loadAnalysis()">
+              <option value="total">Total marks</option>
+              <option value="mid1">Mid 1</option>
+              <option value="mid2">Mid 2</option>
+              <option value="internal">Internal</option>
+              <option value="test">Class test</option>
+              <option value="sem">Semester</option>
+            </select>
+          </div>
+        </div>
         <div id="anBox"></div>
       </section>
 
-      <!-- PASSWORD -->
+      <!-- password -->
       <section id="pw" class="box hide">
-        <h3>Change Password</h3>
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-lock"/></svg> Change password</h3>
+          <span class="box-sub">At least 8 characters</span>
+        </div>
         <div class="pw-row">
-          <input id="oldp" type="password" placeholder="Old password">
-          <input id="newp" type="password" placeholder="New password">
-          <button class="btn" onclick="changePw()">CHANGE</button>
+          <input id="oldp" type="password" placeholder="Current password" autocomplete="current-password">
+          <input id="newp" type="password" placeholder="New password" autocomplete="new-password">
+          <button class="btn" onclick="changePw()">Update</button>
         </div>
       </section>
     </div>
   </main>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="/static/common.js"></script>
   <script>
     let S = null;
-    const FIELDS = [["mid1", "Mid 1"], ["mid2", "Mid 2"], ["internal", "Internal"], ["test", "Class Test"], ["sem", "Semester"]];
-
-    function today() {
-      const t = new Date();
-      return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
-    }
+    const FIELDS = [["mid1", "Mid 1"], ["mid2", "Mid 2"], ["internal", "Internal"], ["test", "Class test"], ["sem", "Semester"]];
 
     (async () => {
       const me = await requireRole("teacher", "admin");
-      document.getElementById("who").textContent = me.name; if (me.role === "admin") document.getElementById("back").classList.remove("hide");
-      document.getElementById("date").value = today();
-      const subs = await api("/api/subjects");
-      if (!subs.length) { document.getElementById("empty").classList.remove("hide"); return; }
-      document.getElementById("sub").innerHTML =
-        subs.map(s => `<option value="${esc(s.code)}">${esc(s.name)} (${esc(s.klass)})</option>`).join("");
-      document.getElementById("content").classList.remove("hide");
-      load();
+      document.getElementById("who").textContent = me.name;
+      document.getElementById("avatar").textContent = initials(me.name);
+      document.getElementById("roleLabel").textContent = me.role === "admin" ? "Administrator" : "Teacher";
+      if (me.role === "admin") document.getElementById("back").classList.remove("hide");
+      document.getElementById("date").value = todayISO();
+
+      try {
+        const subs = await api("/api/subjects");
+        if (!subs.length) { document.getElementById("empty").classList.remove("hide"); return; }
+        document.getElementById("sub").innerHTML =
+          subs.map(s => '<option value="' + esc(s.code) + '">' + esc(s.name) + "</option>").join("");
+        document.getElementById("content").classList.remove("hide");
+        load();
+      } catch (e) {
+        toast(e.message, false);
+      }
     })();
 
     function tab(id, btn) {
-      ["att", "mk", "an", "pw"].forEach(x => document.getElementById(x).classList.toggle("hide", x !== id));
+      ["att", "mk", "an", "pw"].forEach(x => {
+        const el = document.getElementById(x);
+        const active = x === id;
+        el.classList.toggle("hide", !active);
+        if (active) {
+          el.classList.remove("panel-in");
+          void el.offsetWidth;
+          el.classList.add("panel-in");
+        }
+      });
       document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("on"));
       btn.classList.add("on");
     }
@@ -122,51 +204,63 @@
     async function load() {
       const code = document.getElementById("sub").value;
       const day = document.getElementById("date").value;
-      S = await api("/api/subjects/" + encodeURIComponent(code) + "/students?date=" + day);
-      render();
+      if (!code || !day) return;
+      try {
+        S = await api("/api/subjects/" + encodeURIComponent(code) + "/students?date=" + day);
+        render();
+      } catch (e) { toast(e.message, false); }
     }
 
     function render() {
-      document.getElementById("klass").textContent = "Class: " + S.subject.klass + " | " + S.students.length + " students";
-      const c = { red: 0, yellow: 0, green: 0 };
+      const klass = document.getElementById("klass");
+      klass.querySelector("span").textContent = S.subject.klass + " · " + S.students.length + " students";
+
+      const c = { red: 0, yellow: 0, green: 0, none: 0 };
       S.students.forEach(s => { if (c[s.status] !== undefined) c[s.status]++; });
-      document.getElementById("nRed").textContent = c.red;
-      document.getElementById("nYel").textContent = c.yellow;
-      document.getElementById("nGrn").textContent = c.green;
+      countUp(document.getElementById("nRed"), c.red, { duration: 700 });
+      countUp(document.getElementById("nYel"), c.yellow, { duration: 700 });
+      countUp(document.getElementById("nGrn"), c.green, { duration: 700 });
       document.getElementById("notice").classList.toggle("hide", !S.marked);
 
       document.getElementById("alist").innerHTML = S.students.length
-        ? S.students.map(s => `
-            <label class="arow ${s.status}">
-              <input type="checkbox" data-roll="${esc(s.roll)}" ${s.today === false ? "" : "checked"}>
-              <span class="nm">${esc(s.roll)} - ${esc(s.name)}</span>
-              <span class="pc">${s.total ? s.percent + "% (" + s.present + "/" + s.total + ")" : "new"}</span>
-              <span class="st"></span>
-            </label>`).join("")
-        : '<div style="color:var(--muted)">No students in this class yet. Ask the admin to add students.</div>';
+        ? S.students.map(s => {
+            const pct = s.total ? s.percent + "% (" + s.present + "/" + s.total + ")" : "new";
+            return '<label class="arow ' + s.status + '">' +
+              '<input type="checkbox" data-roll="' + esc(s.roll) + '"' + (s.today === false ? "" : " checked") + ">" +
+              '<span class="nm">' + esc(s.name) + "<small>" + esc(s.roll) + "</small></span>" +
+              '<span class="pc">' + pct + "</span>" +
+              '<span class="st"></span></label>';
+          }).join("")
+        : '<div class="empty" style="grid-column:1/-1">' + icon("users") +
+          "<b>No students in this class</b><small>Ask the admin to add students to " + esc(S.subject.klass) + ".</small></div>";
 
       document.getElementById("mHead").innerHTML =
-        "<tr><th>Roll</th><th>Name</th>" + FIELDS.map(f => `<th>${f[1]} (/${S.max[f[0]]})</th>`).join("") + "<th></th></tr>";
-      document.getElementById("mBody").innerHTML = S.students.map(s => `
-        <tr data-roll="${esc(s.roll)}">
-          <td>${esc(s.roll)}</td><td>${esc(s.name)}</td>
-          ${FIELDS.map(f => `<td><input class="mk" type="number" step="0.5" min="0" max="${S.max[f[0]]}" data-f="${f[0]}" value="${s.marks[f[0]] ?? ""}"></td>`).join("")}
-          <td><button class="btn" onclick="saveRow('${esc(s.roll)}')">SAVE</button></td>
-        </tr>`).join("");
+        "<tr><th>Roll</th><th>Name</th>" + FIELDS.map(f => "<th>" + f[1] + " <span style=\"font-weight:500\">/" + S.max[f[0]] + "</span></th>").join("") + "<th></th></tr>";
+      document.getElementById("mBody").innerHTML = S.students.length
+        ? S.students.map(s =>
+            '<tr data-roll="' + esc(s.roll) + '">' +
+            "<td><b>" + esc(s.roll) + "</b></td><td>" + esc(s.name) + "</td>" +
+            FIELDS.map(f => '<td><input class="mk" type="number" step="0.5" min="0" max="' + S.max[f[0]] + '" data-f="' + f[0] + '" value="' + (s.marks[f[0]] ?? "") + '" aria-label="' + f[1] + ' for ' + esc(s.roll) + '"></td>').join("") +
+            '<td><button class="btn small subtle" onclick="saveRow(this.closest(\'tr\').dataset.roll)">Save</button></td></tr>').join("")
+        : '<tr><td colspan="8"><div class="empty">' + icon("users") + "<b>No students yet</b><small>Add students to see their marks.</small></div></td></tr>";
+
+      initReveals();
     }
 
-    function setAll(v) { document.querySelectorAll("#alist input").forEach(c => (c.checked = v)); }
+    function setAll(v) {
+      document.querySelectorAll("#alist input").forEach(c => (c.checked = v));
+    }
 
     async function saveAtt() {
       const status = {};
       document.querySelectorAll("#alist input").forEach(c => (status[c.dataset.roll] = c.checked));
-      if (!Object.keys(status).length) { toast("NO STUDENTS TO MARK", false); return; }
+      if (!Object.keys(status).length) { toast("No students to mark", false); return; }
       try {
         await api("/api/subjects/" + encodeURIComponent(S.subject.code) + "/attendance", "POST",
           { date: document.getElementById("date").value, status });
-        toast("ATTENDANCE SAVED");
+        toast("Attendance saved");
         load();
-      } catch (e) { toast(e.message.toUpperCase(), false); }
+      } catch (e) { toast(e.message, false); }
     }
 
     function rowMarks(tr) {
@@ -177,10 +271,11 @@
 
     async function saveRow(roll) {
       const tr = [...document.querySelectorAll("#mBody tr")].find(r => r.dataset.roll === roll);
+      if (!tr) return;
       try {
         await api("/api/subjects/" + encodeURIComponent(S.subject.code) + "/marks", "POST", { roll, marks: rowMarks(tr) });
-        toast("MARKS SAVED: " + roll);
-      } catch (e) { toast(roll + ": " + e.message.toUpperCase(), false); }
+        toast("Marks saved for " + roll);
+      } catch (e) { toast(roll + ": " + e.message, false); }
     }
 
     async function saveAllMarks() {
@@ -190,18 +285,21 @@
           await api("/api/subjects/" + encodeURIComponent(S.subject.code) + "/marks", "POST",
             { roll: tr.dataset.roll, marks: rowMarks(tr) });
           n++;
-        } catch (e) { toast(tr.dataset.roll + ": " + e.message.toUpperCase(), false); return; }
+        } catch (e) { toast(tr.dataset.roll + ": " + e.message, false); return; }
       }
-      toast("MARKS SAVED FOR " + n + " STUDENTS");
+      toast("Marks saved for " + n + " students");
     }
 
     async function loadAnalysis() {
       const code = document.getElementById("sub").value;
       const f = document.getElementById("anField").value;
+      const box = document.getElementById("anBox");
+      box.innerHTML = '<div class="empty"><span class="spinner" style="border-color:#cbd5e1;border-top-color:var(--primary)"></span><b>Loading analysis</b></div>';
       try {
         const a = await api("/api/subjects/" + encodeURIComponent(code) + "/analysis?field=" + f);
-        document.getElementById("anBox").innerHTML = analysisHTML(a);
-      } catch (e) { toast(e.message.toUpperCase(), false); }
+        box.innerHTML = analysisHTML(a);
+        initReveals();
+      } catch (e) { box.innerHTML = ""; toast(e.message, false); }
     }
 
     async function changePw() {
@@ -210,9 +308,9 @@
           old: document.getElementById("oldp").value,
           new: document.getElementById("newp").value
         });
-        toast("PASSWORD CHANGED");
+        toast("Password updated");
         document.getElementById("oldp").value = document.getElementById("newp").value = "";
-      } catch (e) { toast(e.message.toUpperCase(), false); }
+      } catch (e) { toast(e.message, false); }
     }
   </script>
 </body>

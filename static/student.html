@@ -3,279 +3,469 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Attendance - Student Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <title>My dashboard · CampusDesk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <header>
-    <div class="logo">🎓</div>
-    <div>
-      <h1>My <span>Dashboard</span></h1>
-      <p><i class="live"></i> STUDENT PORTAL<span class="cursor">_</span></p>
+  <header class="appbar">
+    <a class="brand" href="/student">
+      <span class="brand-mark"><svg class="ico lg"><use href="#i-cap"/></svg></span>
+      <span class="brand-text">CampusDesk<small>Student portal</small></span>
+    </a>
+    <div class="userbar">
+      <div class="user-chip">
+        <span class="avatar" id="avatar">ST</span>
+        <span class="u-meta"><span class="u-name" id="who">Student</span><span class="u-role">Student</span></span>
+      </div>
+      <button class="icon-btn danger" onclick="logout()" title="Sign out" aria-label="Sign out">
+        <svg class="ico"><use href="#i-logout"/></svg>
+      </button>
     </div>
-    <div class="userbar"><span id="who"></span><button class="btn small" onclick="logout()">LOGOUT</button></div>
   </header>
 
-  <main>
-    <p class="info-line" id="info"></p>
+  <main class="page">
+    <section class="hero-panel">
+      <div class="hero-greet">
+        <span class="eyebrow"><svg class="ico"><use href="#i-sparkles"/></svg> Student dashboard</span>
+        <h1 id="greet">Welcome</h1>
+        <p>Here is your attendance and marks at a glance.</p>
+        <div class="meta-chips" id="meta"></div>
+      </div>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 140 140" aria-hidden="true">
+          <circle class="ring-bg" cx="70" cy="70" r="62"></circle>
+          <circle class="ring-fg" id="ringFg" cx="70" cy="70" r="62"></circle>
+        </svg>
+        <div class="ring-center">
+          <b id="ringVal">0%</b>
+          <span>Overall</span>
+        </div>
+      </div>
+    </section>
 
-    <div class="cards">
-      <div class="card c-blue tilt"><span>📈 Overall Attendance</span><b id="k1">0%</b></div>
-      <div class="card c-green tilt"><span>✅ Classes Attended</span><b id="k2">0 / 0</b></div>
-      <div class="card tilt" id="k3card"><span>🎯 Status</span><div class="advice" id="k3"></div></div>
+    <div class="cards stagger">
+      <div class="card">
+        <div class="stat-top">
+          <span class="stat-icon"><svg class="ico"><use href="#i-clipboard"/></svg></span>
+          <span class="stat-label">Classes attended</span>
+        </div>
+        <span class="stat-value" id="kAtt">0 / 0</span>
+        <div class="stat-foot">present out of total classes</div>
+      </div>
+      <div class="card">
+        <div class="stat-top">
+          <span class="stat-icon green" id="kSkipIcon"><svg class="ico"><use href="#i-target"/></svg></span>
+          <span class="stat-label" id="kSkipLabel">Safe skips left</span>
+        </div>
+        <span class="stat-value" id="kSkip">0</span>
+        <div class="stat-foot" id="kSkipFoot">Keep it up</div>
+      </div>
+      <div class="card">
+        <div class="stat-top">
+          <span class="stat-icon" id="kStatusIcon"><svg class="ico"><use href="#i-info"/></svg></span>
+          <span class="stat-label">Attendance status</span>
+        </div>
+        <span class="stat-value" id="kStatus">—</span>
+        <div class="stat-foot" id="kStatusFoot">Based on all your subjects</div>
+      </div>
     </div>
 
-    <div class="grid">
-      <div class="box tilt"><h3>Subject-wise Attendance %</h3><canvas id="barChart"></canvas></div>
-      <div class="box tilt">
-        <h3>3D Pie Chart (drag to rotate)</h3>
-        <select id="pieSel" onchange="pieChanged()"></select>
-        <canvas id="pieCanvas"></canvas>
+    <div class="grid reveal">
+      <div class="box">
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-chart"/></svg> Subject-wise attendance</h3>
+          <span class="box-sub">75% is the college minimum</span>
+        </div>
+        <div class="chart-h short"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="box">
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-target"/></svg> Present vs absent</h3>
+          <select id="pieSel" onchange="renderPie()" aria-label="Choose subject"></select>
+        </div>
+        <div class="chart-h short"><canvas id="pieChart"></canvas></div>
         <div class="legend" id="legend"></div>
       </div>
     </div>
 
+    <div class="sep">Your subjects</div>
     <div class="sub-grid" id="subCards"></div>
 
-    <div class="box tilt" style="margin-top:22px">
-      <h3>🧮 Attendance Calculator</h3>
-      <div class="calc-row">
-        <select id="cSub" onchange="runCalc()"></select>
-        <label>Target %</label><input id="cTarget" type="number" min="1" max="100" value="75" oninput="runCalc()">
+    <div class="grid reveal" style="margin-top:18px">
+      <div class="box">
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-target"/></svg> Attendance calculator</h3>
+          <span class="box-sub">Plan your classes</span>
+        </div>
+        <div class="calc-row">
+          <select id="cSub" onchange="runCalc()" aria-label="Subject"></select>
+        </div>
+        <div class="calc-row">
+          <label for="cTarget">Target %</label>
+          <input id="cTarget" type="number" min="1" max="100" value="75" oninput="runCalc()">
+          <label for="cAtt">Attend next</label>
+          <input id="cAtt" type="number" min="0" value="0" oninput="runCalc()">
+          <label for="cMiss">Miss next</label>
+          <input id="cMiss" type="number" min="0" value="0" oninput="runCalc()">
+        </div>
+        <div class="result" id="cOut"></div>
       </div>
-      <div class="calc-row">
-        <label>If I attend next</label><input id="cAtt" type="number" min="0" value="0" oninput="runCalc()">
-        <label>and miss next</label><input id="cMiss" type="number" min="0" value="0" oninput="runCalc()">
-        <label>classes</label>
+
+      <div class="box">
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-lock"/></svg> Change password</h3>
+          <span class="box-sub">Use at least 8 characters</span>
+        </div>
+        <div class="pw-row">
+          <input id="oldp" type="password" placeholder="Current password" autocomplete="current-password">
+          <input id="newp" type="password" placeholder="New password" autocomplete="new-password">
+          <button class="btn" onclick="changePw()">Update</button>
+        </div>
+        <p class="hint">Choose something you have not used before. Your password is never shown to anyone.</p>
       </div>
-      <div class="result" id="cOut"></div>
     </div>
 
-    <div class="box tilt" style="margin-top:22px">
-      <h3>📝 My Marks</h3>
+    <div class="box reveal" style="margin-top:18px">
+      <div class="box-head">
+        <h3><svg class="ico"><use href="#i-book"/></svg> My marks</h3>
+        <span class="box-sub" id="marksSub"></span>
+      </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Subject</th><th>Mid 1</th><th>Mid 2</th><th>Internal</th><th>Class Test</th><th>Semester</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Subject</th><th>Mid 1</th><th>Mid 2</th><th>Internal</th><th>Class test</th><th>Semester</th><th>Total</th>
+            </tr>
+          </thead>
           <tbody id="marksBody"></tbody>
         </table>
       </div>
     </div>
-
-    <div class="box tilt" style="margin-top:22px">
-      <h3>🔒 Change Password</h3>
-      <div class="pw-row">
-        <input id="oldp" type="password" placeholder="Old password">
-        <input id="newp" type="password" placeholder="New password">
-        <button class="btn" onclick="changePw()">CHANGE</button>
-      </div>
-    </div>
   </main>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="/static/common.js"></script>
   <script>
-    let D = null, barChart = null, pie = null;
-    const COL = { green: "#00ffa3", yellow: "#ffe45e", red: "#ff4d4d", none: "#7d93ad" };
+    let D = null, barChart = null, pieChart = null;
+    const COL = CHART_COLORS;
+    const FIELDS = ["mid1", "mid2", "internal", "test", "sem"];
 
-    Chart.defaults.color = "#7d93ad";
-    Chart.defaults.font.family = "VT323, monospace";
-    Chart.defaults.font.size = 16;
-    Chart.defaults.borderColor = "rgba(0, 229, 255, 0.12)";
+    initChartDefaults();
 
-    /* ---------- advice text ---------- */
-    function advice(s) {
-      if (!s.total) return "No classes recorded yet.";
-      if (s.status === "red") return "Attend the next " + s.need + " classes in a row to reach " + D.limit + "%.";
-      if (s.can_miss > 0) return "Safe! You can skip " + s.can_miss + " class" + (s.can_miss > 1 ? "es" : "") + " and stay at " + D.limit + "% or above.";
-      return "On the edge. Do not miss the next class!";
-    }
-
-    /* ---------- load ---------- */
     (async () => {
       const me = await requireRole("student");
       document.getElementById("who").textContent = me.name;
+      document.getElementById("avatar").textContent = initials(me.name);
       D = await api("/api/student/me");
       render();
     })();
 
+    function advice(s) {
+      if (!s.total) return "No classes recorded yet.";
+      if (s.status === "red") return "Attend the next " + s.need + " class" + (s.need === 1 ? "" : "es") + " in a row to reach " + D.limit + "%.";
+      if (s.can_miss > 0) return "You can skip " + s.can_miss + " class" + (s.can_miss > 1 ? "es" : "") + " and stay at " + D.limit + "% or above.";
+      return "On the edge. Do not miss the next class.";
+    }
+
     function render() {
       const st = D.student, o = D.overall;
-      document.getElementById("info").innerHTML =
-        "<b>" + esc(st.name) + "</b> | Roll No: <b>" + esc(st.roll) + "</b> | Class: <b>" + esc(st.klass) + "</b>";
+      const first = st.name.trim().split(/\s+/)[0];
+      document.getElementById("greet").textContent = greeting() + ", " + first;
 
-      const k1 = document.getElementById("k1");
-      k1.textContent = o.percent + "%";
-      k1.style.color = COL[o.status]; k1.style.textShadow = "0 0 16px " + COL[o.status];
-      document.getElementById("k2").textContent = o.present + " / " + o.total;
-      document.getElementById("k3").textContent = advice(o);
-      document.getElementById("k3card").style.borderColor = COL[o.status];
+      document.getElementById("meta").innerHTML =
+        '<span class="meta-chip"><svg class="ico"><use href="#i-user"/></svg> ' + esc(st.roll) + "</span>" +
+        '<span class="meta-chip"><svg class="ico"><use href="#i-cap"/></svg> ' + esc(st.klass) + "</span>" +
+        '<span class="meta-chip"><svg class="ico"><use href="#i-target"/></svg> Minimum ' + D.limit + "%</span>";
+
+      /* overall ring */
+      const ring = document.getElementById("ringFg");
+      const C = 2 * Math.PI * 62;
+      const color = o.total ? COL[o.status] : COL.none;
+      const ringVal = document.getElementById("ringVal");
+      countUp(ringVal, o.percent, { decimals: o.percent % 1 ? 1 : 0, suffix: "%" });
+      ringVal.style.color = o.total ? color : "var(--text)";
+      requestAnimationFrame(() => {
+        ring.style.stroke = color;
+        ring.style.strokeDashoffset = C * (1 - o.percent / 100);
+      });
+
+      /* stat cards */
+      document.getElementById("kAtt").textContent = o.present + " / " + o.total;
+      const skip = document.getElementById("kSkip");
+      const skipLabel = document.getElementById("kSkipLabel");
+      const skipFoot = document.getElementById("kSkipFoot");
+      const skipIcon = document.getElementById("kSkipIcon");
+      if (!o.total) {
+        skipLabel.textContent = "Classes needed";
+        skip.textContent = "—";
+        skipFoot.textContent = "Waiting for the first class";
+        skipIcon.className = "stat-icon";
+      } else if (o.status === "red") {
+        skipLabel.textContent = "Classes to recover";
+        skip.textContent = o.need;
+        skipFoot.textContent = "Attend these in a row to reach " + D.limit + "%";
+        skipIcon.className = "stat-icon red";
+        skip.className = "stat-value red";
+      } else {
+        skipLabel.textContent = "Safe skips left";
+        skip.textContent = o.can_miss;
+        skipFoot.textContent = "without falling below " + D.limit + "%";
+        skipIcon.className = "stat-icon green";
+        skip.className = "stat-value green";
+      }
+      if (o.status === "red") { skip.className = "stat-value red"; }
+
+      const stVal = document.getElementById("kStatus");
+      const stFoot = document.getElementById("kStatusFoot");
+      const stIcon = document.getElementById("kStatusIcon");
+      const words = { red: "At risk", yellow: "Borderline", green: "On track", none: "No data" };
+      stVal.textContent = words[o.total ? o.status : "none"];
+      stVal.className = "stat-value " + (o.total ? o.status : "none");
+      stFoot.textContent = o.total ? advice(o) : "Add attendance to see your status";
+      stIcon.className = "stat-icon " + (o.status === "green" ? "green" : o.status === "yellow" ? "amber" : o.status === "red" ? "red" : "");
 
       renderBar();
       renderCards();
       fillSelects();
-      initPie(); pieChanged();
+      renderPie();
       runCalc();
       renderMarks();
+      initReveals();
     }
 
-    /* ---------- bar chart with 75% line ---------- */
+    /* ---------------------------------------------------- attendance bar */
     function renderBar() {
-      const subs = D.subjects;
+      const subs = D.subjects.filter(s => s.total > 0);
       if (barChart) barChart.destroy();
+      if (!subs.length) {
+        const ctx = document.getElementById("barChart");
+        barChart = new Chart(ctx, {
+          type: "doughnut",
+          data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] },
+          options: { maintainAspectRatio: false, cutout: "72%", plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+        });
+        return;
+      }
       barChart = new Chart(document.getElementById("barChart"), {
         data: {
           labels: subs.map(s => s.name),
           datasets: [
-            { type: "bar", label: "Attendance %", data: subs.map(s => s.percent),
-              backgroundColor: subs.map(s => COL[s.status]), borderColor: "#d8f8ff", borderWidth: 2 },
-            { type: "line", label: D.limit + "% limit", data: subs.map(() => D.limit),
-              borderColor: "#ffe45e", borderDash: [8, 6], pointRadius: 0, borderWidth: 2 }
+            {
+              type: "bar",
+              label: "Attendance %",
+              data: subs.map(s => s.percent),
+              backgroundColor: subs.map(s => COL[s.status]),
+              borderRadius: 7,
+              borderSkipped: false,
+              maxBarThickness: 38,
+              categoryPercentage: 0.62,
+              barPercentage: 0.9
+            },
+            {
+              type: "line",
+              label: D.limit + "% minimum",
+              data: subs.map(() => D.limit),
+              borderColor: "#94a3b8",
+              borderDash: [5, 5],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              pointHoverRadius: 0,
+              fill: false
+            }
           ]
         },
         options: {
-          animation: { duration: 1400, easing: "easeOutQuart" },
-          scales: { y: { beginAtZero: true, max: 100 } }
+          maintainAspectRatio: false,
+          animation: { duration: 1100, easing: "easeOutQuart" },
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "bottom", labels: { usePointStyle: true, padding: 16, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: c => c.dataset.type === "line" ? "Minimum " + D.limit + "%" : c.dataset.label + ": " + c.parsed.y + "%"
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: { size: 10.5 } } },
+            y: { beginAtZero: true, max: 100, ticks: { stepSize: 25, callback: v => v + "%" }, grid: { color: COL.grid }, border: { display: false } }
+          }
         }
       });
     }
 
-    /* ---------- subject cards ---------- */
-    function renderCards() {
-      const box = document.getElementById("subCards");
-      if (!D.subjects.length) {
-        box.innerHTML = '<div class="box">No subjects are assigned to your class yet. Please contact the admin.</div>';
+    /* ---------------------------------------------------- present / absent */
+    function pick(code) {
+      return code === "all" ? D.overall : D.subjects.find(s => s.code === code);
+    }
+
+    const centerText = value => ({
+      id: "centerText",
+      afterDraw(chart) {
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return;
+        const x = (chartArea.left + chartArea.right) / 2;
+        const y = (chartArea.top + chartArea.bottom) / 2;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#0f172a";
+        ctx.font = '700 24px "Inter", system-ui, sans-serif';
+        ctx.fillText(value, x, y - 4);
+        ctx.fillStyle = "#7c8aa3";
+        ctx.font = '600 9.5px "Inter", system-ui, sans-serif';
+        ctx.fillText("ATTENDED", x, y + 16);
+        ctx.restore();
+      }
+    });
+
+    function renderPie() {
+      const sel = document.getElementById("pieSel");
+      const s = pick(sel.value);
+      const present = s.present || 0;
+      const absent = Math.max(0, (s.total || 0) - present);
+      const total = present + absent;
+      const legend = document.getElementById("legend");
+
+      if (pieChart) { pieChart.destroy(); pieChart = null; }
+
+      if (!total) {
+        legend.innerHTML = '<span class="muted">No classes recorded yet.</span>';
+        pieChart = new Chart(document.getElementById("pieChart"), {
+          type: "doughnut",
+          data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] },
+          options: { maintainAspectRatio: false, cutout: "72%", plugins: { legend: { display: false }, tooltip: { enabled: false }, centerText: { value: "—" } } },
+          plugins: [centerText("—")]
+        });
         return;
       }
-      box.innerHTML = D.subjects.map(s => `
-        <div class="box sub-card tilt">
-          <h4>${esc(s.name)}</h4>
-          <div class="pct ${s.status}">${s.percent}%</div>
-          <div class="bar"><i style="width:${s.percent}%;background:${COL[s.status]}"></i></div>
-          <div style="margin-top:8px;color:var(--muted)">${s.present} present / ${s.total} classes</div>
-          <div class="advice">${esc(advice(s))}</div>
-        </div>`).join("");
-    }
 
-    /* ---------- dropdowns ---------- */
-    function fillSelects() {
-      const opts = '<option value="all">Overall (all subjects)</option>' +
-        D.subjects.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join("");
-      document.getElementById("pieSel").innerHTML = opts;
-      document.getElementById("cSub").innerHTML = opts;
-    }
-    function pick(code) { return code === "all" ? D.overall : D.subjects.find(s => s.code === code); }
+      legend.innerHTML =
+        '<span><i style="background:' + COL.green + '"></i>Present <b>' + present + "</b></span>" +
+        '<span><i style="background:' + COL.red + '"></i>Absent <b>' + absent + "</b></span>";
 
-    /* ---------- 3D pie chart (Three.js) ---------- */
-    function initPie() {
-      if (pie || typeof THREE === "undefined") return;
-      try {
-        const canvas = document.getElementById("pieCanvas");
-        const w = canvas.clientWidth, h = 320;
-        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.setSize(w, h, false);
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
-        camera.position.set(0, 4.2, 8);
-        camera.lookAt(0, 0, 0);
-        scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-        const light = new THREE.DirectionalLight(0xffffff, 0.9);
-        light.position.set(4, 8, 6);
-        scene.add(light);
-        const spin = new THREE.Group();
-        scene.add(spin);
-        pie = { renderer, scene, camera, spin, drag: false, lastX: 0 };
-
-        canvas.addEventListener("pointerdown", e => { pie.drag = true; pie.lastX = e.clientX; });
-        window.addEventListener("pointerup", () => { pie.drag = false; });
-        window.addEventListener("pointermove", e => {
-          if (!pie.drag) return;
-          spin.rotation.y += (e.clientX - pie.lastX) * 0.01;
-          pie.lastX = e.clientX;
-        });
-        (function loop() {
-          if (!pie.drag) spin.rotation.y += 0.006;
-          renderer.render(scene, camera);
-          requestAnimationFrame(loop);
-        })();
-      } catch (e) { console.log("3D pie not available:", e); pie = null; }
-    }
-
-    function pieChanged() {
-      const s = pick(document.getElementById("pieSel").value);
-      const present = s.present, absent = s.total - s.present;
-      document.getElementById("legend").innerHTML = s.total
-        ? `<span><i style="background:#00ffa3"></i>Present: ${present}</span><span><i style="background:#ff4d4d"></i>Absent: ${absent}</span>`
-        : "No classes recorded yet.";
-      if (!pie) return;
-      [...pie.spin.children].forEach(m => { pie.spin.remove(m); m.geometry.dispose(); m.material.dispose(); });
-      const total = present + absent;
-      if (!total) return;
-      let start = 0;
-      [[present, 0x00ffa3], [absent, 0xff4d4d]].forEach(([n, col]) => {
-        if (!n) return;
-        const len = 2 * Math.PI * n / total;
-        const mesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.6, 2.6, 0.9, 64, 1, false, start, len),
-          new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.3, emissive: col, emissiveIntensity: 0.18 })
-        );
-        const mid = start + len / 2, off = n === total ? 0 : 0.25;
-        mesh.position.set(Math.sin(mid) * off, 0, Math.cos(mid) * off);
-        pie.spin.add(mesh);
-        start += len;
+      pieChart = new Chart(document.getElementById("pieChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Present", "Absent"],
+          datasets: [{
+            data: [present, absent],
+            backgroundColor: [COL.green, COL.red],
+            borderColor: "#ffffff",
+            borderWidth: 4,
+            hoverOffset: 5
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          cutout: "72%",
+          animation: { animateRotate: true, duration: 1100, easing: "easeOutQuart" },
+          layout: { padding: 6 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: c => c.label + ": " + c.parsed + " class" + (c.parsed === 1 ? "" : "es")
+              }
+            }
+          }
+        },
+        plugins: [centerText(Math.round(present * 100 / total) + "%")]
       });
     }
 
-    /* ---------- advanced calculator ---------- */
+    /* ---------------------------------------------------- subject cards */
+    function renderCards() {
+      const box = document.getElementById("subCards");
+      if (!D.subjects.length) {
+        box.innerHTML = '<div class="empty">' + icon("book") +
+          "<b>No subjects yet</b><small>Your class subjects will appear here once the admin adds them.</small></div>";
+        return;
+      }
+      box.innerHTML = D.subjects.map((s, i) => {
+        const badge = s.status === "green" ? "Safe" : s.status === "yellow" ? "Borderline" : s.status === "red" ? "At risk" : "No data";
+        return '<div class="sub-card panel-in" style="animation-delay:' + (i * 0.05) + 's">' +
+          '<div class="sub-top"><h4>' + esc(s.name) + '</h4>' +
+            '<span class="badge ' + s.status + '"><i class="dot"></i>' + badge + "</span></div>" +
+          '<div class="pct ' + s.status + '">' + s.percent + "%</div>" +
+          '<div class="bar"><i style="width:' + s.percent + "%;background:" + COL[s.status] + '"></i></div>' +
+          '<div class="sub-meta">' + s.present + " present · " + s.total + " classes</div>" +
+          '<div class="advice">' + esc(advice(s)) + "</div></div>";
+      }).join("");
+    }
+
+    /* ---------------------------------------------------- dropdowns */
+    function fillSelects() {
+      const opts = '<option value="all">Overall (all subjects)</option>' +
+        D.subjects.map(s => '<option value="' + esc(s.code) + '">' + esc(s.name) + "</option>").join("");
+      const pieSel = document.getElementById("pieSel");
+      const cSub = document.getElementById("cSub");
+      const pv = pieSel.value, cv = cSub.value;
+      pieSel.innerHTML = opts;
+      cSub.innerHTML = opts;
+      if (pv) pieSel.value = pv;
+      if (cv) cSub.value = cv;
+    }
+
+    /* ---------------------------------------------------- calculator */
     function runCalc() {
-      const s = pick(document.getElementById("cSub").value);
+      const s = pick(document.getElementById("cSub").value || "all");
       const X = Math.min(100, Math.max(1, parseInt(document.getElementById("cTarget").value) || D.limit));
       const a = Math.max(0, parseInt(document.getElementById("cAtt").value) || 0);
       const m = Math.max(0, parseInt(document.getElementById("cMiss").value) || 0);
       const T = s.total, P = s.present, out = document.getElementById("cOut");
-      if (!T) { out.innerHTML = "No classes recorded yet for this selection."; return; }
+      if (!T) { out.innerHTML = '<span class="muted">No classes recorded yet for this selection.</span>'; return; }
 
       const pct = P * 100 / T;
       let line;
       if (P * 100 >= X * T) {
         const canMiss = X >= 100 ? 0 : Math.floor((100 * P - X * T) / X);
-        line = `<span class="green">You are above ${X}%.</span> You can skip <b>${canMiss}</b> class${canMiss === 1 ? "" : "es"} and still stay at ${X}% or above.`;
+        line = '<span class="green">You are above ' + X + "%.</span> You can skip <b>" + canMiss + "</b> class" + (canMiss === 1 ? "" : "es") + " and stay at or above " + X + "%.";
       } else if (X >= 100) {
-        line = `<span class="red">100% is not possible any more</span> because you already missed a class.`;
+        line = '<span class="red">100% is no longer possible</span> because you have already missed a class.';
       } else {
         const need = Math.ceil((X * T - 100 * P) / (100 - X));
-        line = `<span class="red">You are below ${X}%.</span> Attend the next <b>${need}</b> classes in a row to reach ${X}%.`;
+        line = '<span class="red">You are below ' + X + "%.</span> Attend the next <b>" + need + "</b> class" + (need === 1 ? "" : "es") + " in a row to reach " + X + "%.";
       }
-      const nT = T + a + m, nP = P + a, np = nP * 100 / nT;
+      const nT = T + a + m, nP = P + a, np = nT ? nP * 100 / nT : 0;
       const cls = nP * 100 >= X * nT ? "green" : "red";
       out.innerHTML =
-        `<div>Now: <b>${P}/${T}</b> = <b>${pct.toFixed(1)}%</b></div><div>${line}</div>` +
-        ((a || m) ? `<div>After attending ${a} and missing ${m}: <b class="${cls}">${np.toFixed(1)}%</b> (${nP}/${nT})</div>` : "");
+        "<div>Now: <b>" + P + "/" + T + "</b> = <b>" + pct.toFixed(1) + "%</b></div>" +
+        "<div>" + line + "</div>" +
+        ((a || m) ? '<div style="margin-top:6px">After attending ' + a + " and missing " + m + ": <b class=\"" + cls + "\">" + np.toFixed(1) + "%</b> (" + nP + "/" + nT + ")</div>" : "");
     }
 
-    /* ---------- marks table ---------- */
+    /* ---------------------------------------------------- marks */
     function renderMarks() {
-      const f = ["mid1", "mid2", "internal", "test", "sem"];
+      const sumMax = FIELDS.reduce((t, k) => t + (D.max[k] || 0), 0);
+      document.getElementById("marksSub").textContent = "Out of " + sumMax + " marks in total";
       document.getElementById("marksBody").innerHTML = D.subjects.length
-        ? D.subjects.map(s => "<tr><td>" + esc(s.name) + "</td>" +
-            f.map(k => "<td>" + (s.marks[k] !== undefined ? s.marks[k] + " / " + D.max[k] : "-") + "</td>").join("") +
-          "</tr>").join("")
-        : '<tr><td colspan="6">No subjects yet</td></tr>';
+        ? D.subjects.map(s => {
+            const total = FIELDS.reduce((t, k) => t + (s.marks[k] !== undefined ? s.marks[k] : 0), 0);
+            const hasMarks = FIELDS.some(k => s.marks[k] !== undefined);
+            return "<tr><td><b>" + esc(s.name) + "</b></td>" +
+              FIELDS.map(k => "<td>" + (s.marks[k] !== undefined ? fmt(s.marks[k]) + " <small class=\"muted\">/ " + D.max[k] + "</small>" : '<span class="muted">—</span>') + "</td>").join("") +
+              "<td>" + (hasMarks ? "<b>" + fmt(total) + " <small class=\"muted\">/ " + sumMax + "</small></b>" : '<span class="muted">—</span>') + "</td></tr>";
+          }).join("")
+        : '<tr><td colspan="7"><div class="empty">' + icon("book") + "<b>No subjects yet</b><small>Marks will appear after your teacher adds them.</small></div></td></tr>";
     }
 
-    /* ---------- change password ---------- */
+    function fmt(v) { return Number.isInteger(v) ? v : +Number(v).toFixed(2); }
+
+    /* ---------------------------------------------------- password */
     async function changePw() {
       try {
         await api("/api/password", "POST", {
           old: document.getElementById("oldp").value,
           new: document.getElementById("newp").value
         });
-        toast("PASSWORD CHANGED");
+        toast("Password updated");
         document.getElementById("oldp").value = document.getElementById("newp").value = "";
-      } catch (e) { toast(e.message.toUpperCase(), false); }
+      } catch (e) { toast(e.message, false); }
     }
   </script>
 </body>

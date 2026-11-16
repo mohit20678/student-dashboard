@@ -1,0 +1,3 @@
+# Keep Windows launchers native and source files predictable.
+*.bat text eol=crlf
+*.sh  text eol=lf

@@ -1,0 +1,325 @@
+<p align="center">
+  <img src="docs/banner.svg" alt="CampusDesk — attendance and marks, beautifully in control" width="100%">
+</p>
+
+<h1 align="center">CampusDesk</h1>
+
+<p align="center">
+  <b>Attendance and marks, beautifully in control.</b><br>
+  One calm place for students, teachers and administrators to see every class, every mark and every risk — before it becomes a problem.
+</p>
+
+<p align="center">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="Flask 3.1.3" src="https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white">
+  <img alt="61 tests passing" src="https://img.shields.io/badge/tests-61%20passing-10b981?style=flat-square&logo=checkmarx&logoColor=white">
+  <img alt="Chart.js 4" src="https://img.shields.io/badge/Chart.js-4.4.1-FF6384?style=flat-square&logo=chartdotjs&logoColor=white">
+  <img alt="No build step" src="https://img.shields.io/badge/frontend-no%20build%20step-6366f1?style=flat-square">
+  <img alt="Responsive" src="https://img.shields.io/badge/responsive-mobile%20to%20desktop-0ea5e9?style=flat-square">
+</p>
+
+---
+
+> **Every class counted. Every mark in view. Every role in its place.**
+
+CampusDesk replaces scattered spreadsheets and guesswork with a single, quiet dashboard.
+Students see where they stand. Teachers record attendance and marks in seconds. Administrators
+see the whole college — and can recover any account without ever seeing a password.
+
+It runs on plain Flask and vanilla JavaScript. No build tools, no frontend framework, no cloud
+account required. Clone it, install one dependency and open it.
+
+---
+
+## ✨ What makes it feel different
+
+| | |
+|---|---|
+| **Calm by design** | One typeface (Inter), one indigo accent and soft cards. No neon, no clutter, no dashboard noise. |
+| **Motion with manners** | Page-load stagger, scroll reveals, animated counters and charts — all 200–1100 ms and all disabled automatically for `prefers-reduced-motion`. |
+| **Made for real college work** | The 75% rule, safe skips, classes needed to recover, mid marks, internals, semester totals, merit ranks and tied marks are built in — not bolted on. |
+| **Safe by default** | Hashed passwords, server-side role checks, login lockout, forced first-login password change, one-time admin recovery codes and bulk resets that never touch the admin account. |
+| **Small enough to understand** | Four pages, three CSS/JS files, one Flask app and a local JSON database. A student can read the whole thing. |
+
+---
+
+## 🎯 Three portals, one source of truth
+
+### 🎓 Student — "Where do I stand?"
+- Live overall attendance ring and plain-language status
+- Subject cards showing present / total, percentage and safe skips
+- Present-vs-absent doughnut for the whole class or one subject
+- **Attendance calculator:** "If I attend the next 5 classes, what happens?"
+- Complete marks table with mid 1, mid 2, internal, class test, semester and total
+- Change password from the dashboard
+
+### 🧑‍🏫 Teacher — "Let me finish this in two minutes."
+- Subject switcher with class size and at-a-glance risk counts
+- Date-based attendance with **All present** / **All absent** shortcuts
+- Edit or re-save an existing day without creating duplicates
+- Marks entry with per-field limits and live validation
+- Merit list and marks analysis with highest, lowest, average, ranks and tied marks
+- Change password
+
+### 🛡️ Admin — "Show me everything."
+- College KPIs: students, teachers, subjects, average attendance and students below 75%
+- Attendance charts by class, status split, class averages and subject averages
+- Add students one by one or paste a whole class from Excel / Sheets
+- Per-student detail: subject attendance chart plus every mark
+- Add / delete teachers and subjects, with safe delete rules
+- Merit list across a class or a single subject
+- Password reset requests: approve with a one-time password or dismiss
+- **Reset all passwords** for all / students / teachers, with copy-all and CSV export
+- One-time admin recovery code
+- Change the admin password
+
+---
+
+## 🚀 Quick start
+
+**Requirement:** Python 3.10 or newer.
+
+### Option A — one click on Windows
+
+Double-click **`start.bat`**. It creates the virtual environment, installs Flask and starts the app.
+
+### Option B — terminal
+
+```bash
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# macOS / Linux
+source venv/bin/activate
+
+pip install -r requirements.txt
+python app.py
+```
+
+Open **http://127.0.0.1:5000**.
+
+### Option C — VS Code
+
+1. Open this folder in VS Code.
+2. Press `Ctrl+Shift+P` → **Python: Select Interpreter** → choose `venv`.
+3. Press **F5** and pick **CampusDesk (Flask)**.
+
+The workspace already includes `.vscode/launch.json` and recommends the Python extension.
+
+---
+
+## 🔑 First sign-in
+
+| Role | Username | First password |
+|---|---|---|
+| Student | Roll number, e.g. `22CS001` | Same as the roll number |
+| Teacher | Username created by the admin | Same as the username, or one set by the admin |
+| Admin | `admin` on a brand-new install | Printed **once** in the terminal on first run |
+
+Everyone is forced to choose a new password at first login. On an existing database, use the
+passwords you already have — nothing is reset by running the app.
+
+> **Keep a recovery code.** Sign in as admin → **Passwords** → **Generate new code** and store it
+> somewhere safe. It is the only way back in if the admin password is lost.
+
+---
+
+## 🧩 Architecture
+
+```mermaid
+flowchart LR
+  subgraph P["Three focused portals"]
+    S["Student<br/>attendance · marks · calculator"]
+    T["Teacher<br/>attendance · marks · analysis"]
+    A["Admin<br/>people · subjects · security"]
+  end
+  subgraph F["Flask 3.1 · one app, one source of truth"]
+    G["Session + role guards"]
+    V["Validation + rate limits"]
+    H["Salted password hashing"]
+  end
+  D[("data.json<br/>local and private")]
+
+  S --> G
+  T --> G
+  A --> G
+  G --> V
+  V --> H
+  H --> D
+```
+
+No database server. No ORM. No JavaScript bundler. The browser talks to role-guarded JSON
+endpoints; the server reads and writes a single local `data.json` under a thread lock.
+
+### Password recovery, end to end
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Admin
+  participant UI as Admin console
+  participant API as Flask API
+  participant DB as data.json
+
+  Admin->>UI: Passwords → Reset all
+  UI->>Admin: Confirm scope and method
+  Admin->>UI: Confirm reset
+  UI->>API: POST /api/admin/reset-all
+  API->>DB: New hashes + must_change = true
+  API-->>UI: One-time passwords
+  UI-->>Admin: Table + Copy all + CSV
+  Note over API,DB: Admin accounts are never touched
+```
+
+A student or teacher can also click **Forgot password?** on the login page. The request appears
+in the admin console, where it can be approved with a one-time temporary password.
+
+---
+
+## 🔐 Security, without the theatre
+
+- **Salted hashing** — passwords are stored with Werkzeug's password hashing; plain text never touches disk.
+- **Server-side roles** — every teacher and admin endpoint is guarded; hiding a button is never the security boundary.
+- **Login lockout** — five wrong attempts lock an account for five minutes.
+- **Forced first login** — a temporary password can only be used to set a new one; every other API is blocked until then.
+- **No account enumeration** — forgot-password returns the same message for real and unknown usernames.
+- **Rate limiting** — one reset request per account per minute, with a capped pending queue.
+- **One-time recovery codes** — generating a new admin code immediately invalidates the old one.
+- **Safe headers** — `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, and `Cache-Control: no-store` on API responses.
+- **Session hygiene** — HttpOnly, SameSite=Lax cookies with an 8-hour lifetime; `Secure` is enabled with `HTTPS_ONLY=1`.
+- **Private data** — `data.json`, `.secret_key`, backups, exports and the virtual environment are all gitignored.
+- **Bulk resets exclude admins** — nobody can accidentally lock the administrator out of the console.
+
+---
+
+## 🔄 Reset all passwords (the feature principals ask for)
+
+At the start of a term, or after a security incident, the admin can reset every student and
+teacher password in one action.
+
+1. Sign in as admin → **Passwords** → **Reset all passwords**.
+2. Choose **who**: all students and teachers, students only, or teachers only.
+3. Choose **how**: one-time random temporary passwords, or each user's username / roll number.
+4. Confirm. Every affected account must choose a new password at its next login.
+5. Copy the list, or download it as CSV before leaving the page. Temporary passwords are shown **once**.
+
+Admin accounts are deliberately excluded. The admin changes their own password from
+**My account**, or recovers it with the one-time recovery code.
+
+---
+
+## 🛠️ Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Backend | **Flask 3.1** | One small dependency, easy to read and deploy |
+| Frontend | **Vanilla HTML / CSS / JS** | No build step; opens instantly in any browser |
+| Charts | **Chart.js 4.4** | Smooth, responsive charts with native canvas performance |
+| Type | **Inter** | One family, every weight, excellent at small sizes |
+| Icons | **Hand-written SVG sprite** | Sharp at any size, no icon-font download |
+| Data | **Local JSON** | Zero setup for a college project; easy to back up |
+
+**No React. No Node. No bundler. One server and one browser.**
+
+---
+
+## 🗂️ Project structure
+
+```text
+student-dashboard/
+├─ app.py                  # Flask app, API, attendance maths, security
+├─ static/
+│  ├─ login.html           # Split hero login + forgot password
+│  ├─ student.html         # Student dashboard
+│  ├─ teacher.html         # Attendance, marks and analysis
+│  ├─ admin.html           # Admin console and bulk password reset
+│  ├─ style.css            # Design system, motion, responsive rules
+│  ├─ theme3d.css          # Page-specific layout styles
+│  └─ common.js            # Icons, modals, toasts, charts, shared helpers
+├─ docs/
+│  └─ banner.svg           # README artwork
+├─ .vscode/
+│  ├─ launch.json          # Press F5 to run
+│  └─ extensions.json      # Recommended Python extension
+├─ test_api.py             # 61 API and security checks
+├─ check_project.py        # Data and feature sanity check
+├─ start.bat               # One-click Windows launcher
+├─ requirements.txt
+└─ data.json               # Created automatically, gitignored
+```
+
+---
+
+## ⚙️ Configuration
+
+Open `app.py` to change the college rules:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LIMIT` | `75` | Minimum attendance percentage |
+| `BORDER` | `80` | Green status starts above this |
+| `MAX` | `30 / 30 / 10 / 10 / 70` | Maximum Mid 1, Mid 2, Internal, Class test, Semester |
+| `MAX_TRIES` | `5` | Wrong passwords before lockout |
+| `LOCK_SECS` | `300` | Lockout duration in seconds |
+| `HTTPS_ONLY` | unset | Set to `1` behind HTTPS to mark cookies `Secure` |
+| `PORT` | `5000` | Change at the bottom of `app.py` |
+
+---
+
+## ✅ Verification
+
+```bash
+python test_api.py        # 61/61 checks pass
+python check_project.py   # data, routes and feature sanity check
+```
+
+`test_api.py` builds a **temporary database**, so your real `data.json` is never modified.
+The checks cover login, lockout, forced password change, role guards, attendance, marks,
+analysis, password requests, recovery codes and the bulk reset flow.
+
+---
+
+## 🌐 Running it properly
+
+`python app.py` is Flask's development server. For a demo room or a small real deployment,
+use a production WSGI server:
+
+```bash
+pip install waitress
+waitress-serve --port=8000 app:app
+```
+
+- Put it behind HTTPS and set `HTTPS_ONLY=1`.
+- Keep `data.json` on persistent storage.
+- Back it up before every term. The app writes the whole file atomically enough for a single
+  college workload, but a copy is still your best friend.
+- Chart.js and Inter load from CDNs. For a fully offline demo, download both and change the
+  `<script>` / `<link>` tags in the four HTML pages.
+
+---
+
+## 🧯 Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| **Port 5000 already in use** | Stop the other app or change the port at the bottom of `app.py`. |
+| **`ModuleNotFoundError: flask`** | Activate the virtual environment, then `pip install -r requirements.txt`. |
+| **Admin password forgotten** | Use the saved recovery code on the login page → **Admin** → **Forgot password?** If no code exists, restore `data.json` from a backup. |
+| **Dashboard is empty** | Sign in as admin and add students, teachers and subjects first. |
+| **Charts do not appear** | Chart.js and Inter are loaded from CDNs; check the internet connection. |
+| **Fresh clone asks for a password** | The first run prints the temporary admin password in the terminal. If you missed it, delete the new `data.json` and run again — only do this on a fresh install. |
+
+---
+
+## 📜 Credits
+
+Built with [Flask](https://flask.palletsprojects.com/), [Chart.js](https://www.chartjs.org/) and
+[Inter](https://rsms.me/inter/). Icons are hand-drawn SVG. Designed and written as a real college
+project — not a template.
+
+<p align="center">
+  <br>
+  <b>CampusDesk</b> · Built for a simpler college day.
+</p>

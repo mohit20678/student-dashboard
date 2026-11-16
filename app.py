@@ -672,6 +672,48 @@ def admin_reset():
     return jsonify({"ok": True})
 
 
+@app.route("/api/admin/reset-all", methods=["POST"])
+@need("admin")
+def admin_reset_all():
+    """Reset every student/teacher password at once.
+
+    scope: all | students | teachers
+    mode : username (back to roll no / username) | random (one-time temp passwords)
+    Admin accounts are never touched here - the admin changes their own password
+    (or uses the recovery code) so nobody can lock the admin out by accident.
+    """
+    b = request.get_json() or {}
+    scope = str(b.get("scope", "all"))
+    mode = str(b.get("mode", "random"))
+    if scope not in ("all", "students", "teachers"):
+        return err("Choose who to reset: all, students or teachers")
+    if mode not in ("username", "random"):
+        return err("Choose a reset method")
+
+    roles = {"all": ("student", "teacher"),
+             "students": ("student",),
+             "teachers": ("teacher",)}[scope]
+    changed = []
+    with lock:
+        d = load()
+        for u in d["users"]:
+            if u["role"] not in roles:
+                continue
+            temp = u["username"] if mode == "username" else secrets.token_urlsafe(8)
+            u["password"] = generate_password_hash(temp)
+            u["must_change"] = True
+            changed.append({"username": u["username"], "name": u["name"],
+                            "role": u["role"], "temp_password": temp})
+        if changed:
+            names = {c["username"].lower() for c in changed}
+            d["reset_requests"] = [r for r in d.get("reset_requests", [])
+                                   if r["username"].lower() not in names]
+            save(d)
+    for c in changed:
+        FAILS.pop(c["username"].lower(), None)
+    return jsonify({"count": len(changed), "mode": mode, "users": changed})
+
+
 if __name__ == "__main__":
     # open the browser only once (not again after auto-reload)
     if os.environ.get("WERKZEUG_RUN_MAIN") != "true":

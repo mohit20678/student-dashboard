@@ -191,6 +191,27 @@ try:
     check("New admin password works", login("admin", "Brand#New123")[1].status_code == 200)
     check("Old recovery code no longer works",
           fa.post("/api/forgot-admin", json={"username": "admin", "code": code, "new": "Another#Pass9"}).status_code == 401)
+
+    # ---------- bulk password reset (admin) ----------
+    check("Bulk reset rejects an unknown scope",
+          adm.post("/api/admin/reset-all", json={"scope": "everyone", "mode": "random"}).status_code == 400)
+    r = adm.post("/api/admin/reset-all", json={"scope": "all", "mode": "username"})
+    bulk = r.get_json()
+    check("Admin resets all student and teacher passwords at once",
+          r.status_code == 200 and bulk["count"] >= 4 and all(u["role"] != "admin" for u in bulk["users"]))
+    raw = dash.app.test_client()
+    rr = raw.post("/api/login", json={"username": "ROLL2", "password": "ROLL2"})
+    check("Bulk reset forces students to choose a new password", rr.status_code == 200 and rr.get_json()["must_change"] is True)
+    check("Bulk reset never touches the admin password", login("admin", "Brand#New123")[1].status_code == 200)
+    r = adm.post("/api/admin/reset-all", json={"scope": "teachers", "mode": "random"})
+    bulk = r.get_json()
+    check("Random bulk reset returns one-time temporary passwords",
+          r.status_code == 200 and len(bulk["users"]) == 2 and all(len(u["temp_password"]) >= 8 for u in bulk["users"]))
+    first_user = bulk["users"][0]
+    raw = dash.app.test_client()
+    rr = raw.post("/api/login", json={"username": first_user["username"], "password": first_user["temp_password"]})
+    check("Temporary password from bulk reset works", rr.status_code == 200 and rr.get_json()["must_change"] is True)
+
 finally:
     if os.path.exists(tmp):
         os.remove(tmp)

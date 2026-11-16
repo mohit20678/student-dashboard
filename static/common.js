@@ -1,29 +1,97 @@
 /* =========================================================
-   Shared by every page: helpers, 3D background, card tilt
+   CampusDesk - shared helpers used by every page
    ========================================================= */
 
+/* ------------------------------------------------------------------ icons */
+const ICON_SPRITE = `
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="m22 10-10-5L2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 10v6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17V5"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 8.3-8.3"/><path d="m15 5 3 3"/><path d="m18 8 2 2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.7 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.2A10.5 10.5 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3 3.9"/><path d="M6.6 6.6A18 18 0 0 0 2 12s3.5 7 10 7a10.5 10.5 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z"/><path d="m19 15 .9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9L19 15Z"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+</svg>`;
+
+document.body.insertAdjacentHTML("afterbegin", ICON_SPRITE);
+
+function icon(name, cls) {
+  return '<svg class="ico ' + (cls || "") + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+}
+
+/* ------------------------------------------------------------------ helpers */
 function esc(t) {
   const d = document.createElement("div");
   d.textContent = t == null ? "" : t;
   return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-function toast(msg, ok = true) {
-  const t = document.createElement("div");
-  t.textContent = msg;
-  t.style.cssText =
-    "position:fixed;right:24px;bottom:24px;z-index:100;padding:14px 20px;max-width:340px;" +
-    "font-family:'Press Start 2P',monospace;font-size:10px;line-height:1.6;" +
-    "background:#0a1220;border:3px solid " + (ok ? "#00ffa3" : "#ff4d4d") + ";" +
-    "color:" + (ok ? "#00ffa3" : "#ff4d4d") + ";" +
-    "box-shadow:5px 5px 0 #0a3a66;transition:all .4s;transform:translateY(20px);opacity:0;";
-  document.body.appendChild(t);
-  requestAnimationFrame(() => { t.style.transform = "none"; t.style.opacity = "1"; });
-  setTimeout(() => { t.style.opacity = "0"; t.style.transform = "translateY(20px)"; }, 2600);
-  setTimeout(() => t.remove(), 3100);
+function initials(name) {
+  return String(name || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(w => w[0] || "")
+    .join("")
+    .toUpperCase() || "?";
 }
 
-/* talk to the Flask backend */
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function todayISO() {
+  const t = new Date();
+  return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+}
+
+/* ------------------------------------------------------------------ toast */
+function toast(msg, ok = true) {
+  let stack = document.querySelector(".toast-stack");
+  if (!stack) {
+    stack = document.createElement("div");
+    stack.className = "toast-stack";
+    document.body.appendChild(stack);
+  }
+  const t = document.createElement("div");
+  t.className = "toast" + (ok ? "" : " bad");
+  t.innerHTML = icon(ok ? "check-circle" : "alert") + "<span>" + esc(msg) + "</span>";
+  stack.appendChild(t);
+  setTimeout(() => {
+    t.classList.add("out");
+    setTimeout(() => t.remove(), 320);
+  }, 2800);
+}
+
+/* ------------------------------------------------------------------ api */
 async function api(url, method = "GET", body = null) {
   const res = await fetch(url, {
     method,
@@ -37,7 +105,6 @@ async function api(url, method = "GET", body = null) {
   return data;
 }
 
-/* every protected page calls this first */
 async function requireRole(...roles) {
   const me = await api("/api/me");
   if (!roles.includes(me.role)) { location.href = "/"; throw new Error("wrong role"); }
@@ -50,184 +117,262 @@ async function logout() {
   location.href = "/";
 }
 
-/* ---------- background layers ---------- */
-function addLayers() {
-  document.body.insertAdjacentHTML("afterbegin",
-    '<canvas id="bg3d"></canvas>' +
-    '<div class="bg-orb orb1"></div><div class="bg-orb orb2"></div><div class="bg-orb orb3"></div>' +
-    '<div class="cybergrid"></div><div class="beam"></div><div class="scanlines"></div>');
-}
-
-/* ---------- 3D scene (Three.js) ---------- */
-function init3D(hero) {
-  if (typeof THREE === "undefined") return;
+async function copyText(text) {
   try {
-    const canvas = document.getElementById("bg3d");
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
-    camera.position.z = 30;
-
-    const colors = [0x00e5ff, 0x00ffa3, 0x3d7bff, 0x8a5cff];
-    const geos = [
-      new THREE.IcosahedronGeometry(2.2, 0),
-      new THREE.OctahedronGeometry(2.4, 0),
-      new THREE.BoxGeometry(3, 3, 3),
-      new THREE.TorusGeometry(2, 0.6, 8, 20),
-      new THREE.TetrahedronGeometry(2.6, 0)
-    ];
-
-    // floating wireframe shapes
-    const shapes = [];
-    for (let i = 0; i < 16; i++) {
-      const m = new THREE.Mesh(geos[i % geos.length], new THREE.MeshBasicMaterial({
-        color: colors[i % 4], wireframe: true, transparent: true, opacity: 0.5
-      }));
-      m.position.set((Math.random() - 0.5) * 70, (Math.random() - 0.5) * 40, (Math.random() - 0.5) * 30 - 8);
-      m.userData = {
-        rx: (Math.random() - 0.5) * 0.012, ry: (Math.random() - 0.5) * 0.012,
-        phase: Math.random() * 6, speed: 0.3 + Math.random() * 0.5
-      };
-      scene.add(m);
-      shapes.push(m);
-    }
-
-    // particle field
-    const N = 500;
-    const pos = new Float32Array(N * 3);
-    for (let i = 0; i < N * 3; i++) pos[i] = (Math.random() - 0.5) * 120;
-    const pg = new THREE.BufferGeometry();
-    pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const points = new THREE.Points(pg, new THREE.PointsMaterial({
-      color: 0x7fdcff, size: 0.18, transparent: true, opacity: 0.8
-    }));
-    scene.add(points);
-
-    // big hero object (login page only)
-    let knot = null;
-    if (hero) {
-      knot = new THREE.Mesh(new THREE.TorusKnotGeometry(5, 1.4, 120, 16), new THREE.MeshBasicMaterial({
-        color: 0x00e5ff, wireframe: true, transparent: true, opacity: 0.55
-      }));
-      knot.position.set(-17, 0, 0);
-      scene.add(knot);
-    }
-
-    function resize() {
-      renderer.setSize(window.innerWidth, window.innerHeight, false);
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-    }
-    resize();
-    window.addEventListener("resize", resize);
-
-    let mx = 0, my = 0;
-    window.addEventListener("mousemove", e => {
-      mx = e.clientX / window.innerWidth - 0.5;
-      my = e.clientY / window.innerHeight - 0.5;
-    });
-
-    function animate(t) {
-      t *= 0.001;
-      shapes.forEach(m => {
-        m.rotation.x += m.userData.rx;
-        m.rotation.y += m.userData.ry;
-        m.position.y += Math.sin(t * m.userData.speed + m.userData.phase) * 0.012;
-      });
-      points.rotation.y += 0.0006;
-      if (knot) { knot.rotation.x += 0.006; knot.rotation.y += 0.009; }
-      camera.position.x += (mx * 10 - camera.position.x) * 0.03;
-      camera.position.y += (-my * 6 - camera.position.y) * 0.03;
-      camera.lookAt(0, 0, 0);
-      renderer.render(scene, camera);
-      requestAnimationFrame(animate);
-    }
-    requestAnimationFrame(animate);
+    await navigator.clipboard.writeText(text);
+    toast("Copied to clipboard");
   } catch (e) {
-    console.log("3D background not available:", e);
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    toast("Copied to clipboard");
   }
 }
 
-/* ---------- 3D tilt on cards with class "tilt" ---------- */
-let tiltEl = null;
-document.addEventListener("mousemove", e => {
-  const el = e.target.closest ? e.target.closest(".tilt") : null;
-  if (tiltEl && tiltEl !== el) tiltEl.style.transform = "";
-  tiltEl = el;
+/* ------------------------------------------------------------------ modal */
+function openModal({ title, subtitle = "", body = "", foot = "", wide = false, dismissible = true, onMount, onClose }) {
+  const overlay = document.createElement("div");
+  overlay.className = "overlay";
+  overlay.innerHTML =
+    '<div class="modal' + (wide ? " wide" : "") + '" role="dialog" aria-modal="true">' +
+      '<div class="modal-head"><div><h2>' + title + "</h2>" +
+        (subtitle ? "<p>" + subtitle + "</p>" : "") +
+      "</div>" +
+      (dismissible ? '<button class="modal-close" type="button" aria-label="Close">' + icon("x") + "</button>" : "") +
+      "</div>" +
+      '<div class="modal-body">' + body + "</div>" +
+      (foot ? '<div class="modal-foot">' + foot + "</div>" : "") +
+    "</div>";
+  document.body.appendChild(overlay);
+
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener("keydown", onKey);
+    overlay.classList.add("closing");
+    setTimeout(() => {
+      overlay.remove();
+      if (!document.querySelector(".overlay:not(.closing)")) document.body.style.overflow = "";
+      if (onClose) onClose();
+    }, 190);
+  };
+  const onKey = e => { if (dismissible && e.key === "Escape") close(); };
+
+  if (!document.querySelector(".overlay:not(.closing)")) document.body.style.overflow = "hidden";
+  document.addEventListener("keydown", onKey);
+  if (dismissible) {
+    overlay.querySelector(".modal-close").onclick = close;
+    overlay.addEventListener("mousedown", e => { if (e.target === overlay) close(); });
+  }
+  if (onMount) onMount(overlay, close);
+  setTimeout(() => {
+    const first = overlay.querySelector("input:not([type=hidden]), select, textarea, button.btn");
+    if (first) first.focus();
+  }, 120);
+  return { root: overlay, close };
+}
+
+function uiConfirm(text, { title = "Please confirm", ok = "Confirm", cancel = "Cancel", danger = false } = {}) {
+  return new Promise(resolve => {
+    let answered = false;
+    openModal({
+      title,
+      body: '<p style="margin:0;color:var(--text-2);font-size:13.5px;line-height:1.6">' + text + "</p>",
+      foot: '<button class="btn ghost" type="button" data-no>' + cancel + "</button>" +
+            '<button class="btn ' + (danger ? "danger" : "") + '" type="button" data-yes>' + ok + "</button>",
+      onMount(root, close) {
+        root.querySelector("[data-no]").onclick = () => { answered = true; close(); resolve(false); };
+        root.querySelector("[data-yes]").onclick = () => { answered = true; close(); resolve(true); };
+      },
+      onClose() { if (!answered) resolve(false); }
+    });
+  });
+}
+
+function showSecret({ title, intro, secret, tail, copyLabel = "Copy password" }) {
+  openModal({
+    title,
+    body:
+      '<p style="margin:0;color:var(--text-2);font-size:13.5px;line-height:1.6">' + intro + "</p>" +
+      '<div class="result"><span class="secret">' + esc(secret) + "</span>" +
+      '<button class="btn small subtle" type="button" data-copy>' + icon("copy") + copyLabel + "</button></div>" +
+      (tail ? '<p class="hint" style="margin-top:12px">' + tail + "</p>" : ""),
+    foot: '<button class="btn" type="button" data-done>Done</button>',
+    onMount(root, close) {
+      root.querySelector("[data-copy]").onclick = () => copyText(secret);
+      root.querySelector("[data-done]").onclick = close;
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ charts */
+const CHART_COLORS = {
+  primary: "#4f46e5",
+  green: "#10b981",
+  yellow: "#f59e0b",
+  red: "#ef4444",
+  none: "#cbd5e1",
+  grid: "rgba(15, 23, 42, 0.06)",
+  text: "#7c8aa3"
+};
+
+function initChartDefaults() {
+  if (typeof Chart === "undefined") return;
+  Chart.defaults.color = CHART_COLORS.text;
+  Chart.defaults.font.family = '"Inter", ui-sans-serif, system-ui, sans-serif';
+  Chart.defaults.font.size = 11.5;
+  Chart.defaults.font.weight = "500";
+  Chart.defaults.borderColor = CHART_COLORS.grid;
+  Chart.defaults.plugins.legend.labels.boxWidth = 9;
+  Chart.defaults.plugins.legend.labels.boxHeight = 9;
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.plugins.tooltip.backgroundColor = "#0f172a";
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.tooltip.titleFont = { size: 11.5, weight: "600" };
+  Chart.defaults.plugins.tooltip.bodyFont = { size: 11.5 };
+}
+
+function statusOf(percent) {
+  if (percent < 75) return "red";
+  if (percent < 80) return "yellow";
+  return "green";
+}
+
+/* ------------------------------------------------------------------ animation */
+function countUp(el, target, { suffix = "", decimals = 0, duration = 900 } = {}) {
   if (!el) return;
-  const r = el.getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width - 0.5;
-  const y = (e.clientY - r.top) / r.height - 0.5;
-  el.style.transform =
-    "perspective(900px) rotateY(" + (x * 12) + "deg) rotateX(" + (-y * 12) + "deg) translateZ(10px)";
-});
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const value = Number(target) || 0;
+  if (reduce || duration <= 0) {
+    el.textContent = value.toFixed(decimals) + suffix;
+    return;
+  }
+  const start = performance.now();
+  const tick = now => {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = (value * eased).toFixed(decimals) + suffix;
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 
-addLayers();
-init3D(window.HERO3D === true);
+let revealObserver = null;
+function initReveals(root = document) {
+  const els = [...root.querySelectorAll(".reveal")];
+  if (!els.length) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+    els.forEach(el => el.classList.add("in"));
+    return;
+  }
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("in");
+        revealObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -30px" });
+  }
+  els.forEach(el => {
+    if (!el.classList.contains("in")) revealObserver.observe(el);
+  });
+}
 
-
-/* ---------- marks analysis display (teacher + admin pages) ---------- */
+/* ------------------------------------------------------------------ analysis */
 function analysisHTML(a) {
   const fmt = v => (Number.isInteger(v) ? v : +v.toFixed(2));
   const note = a.missing
-    ? '<div class="note">' + a.missing + " student" + (a.missing > 1 ? "s have" : " has") +
-      " no marks yet and " + (a.missing > 1 ? "are" : "is") + " not counted.</div>"
+    ? '<div class="modal-note info" style="margin-bottom:14px">' + icon("info") +
+      "<span>" + a.missing + " student" + (a.missing > 1 ? "s have" : " has") +
+      " no marks yet and " + (a.missing > 1 ? "are" : "is") + " not counted.</span></div>"
     : "";
-  if (!a.count) return note + '<div class="note">No marks entered yet for this selection.</div>';
+  if (!a.count) return note + '<div class="empty">' + icon("chart") + "<b>No marks entered yet</b><small>Marks saved by the teacher will appear here.</small></div>";
 
   const lim = a.limit ? " / " + a.limit : "";
   const names = v => a.ranks.filter(r => r.mark === v).map(r => esc(r.name)).join(", ");
   const medal = r => (r === 1 ? "🥇 " : r === 2 ? "🥈 " : r === 3 ? "🥉 " : "");
 
   const rows = a.ranks.map(r =>
-    '<tr class="rank' + r.rank + '"><td>' + medal(r.rank) + r.rank + "</td><td>" + esc(r.roll) +
-    "</td><td>" + esc(r.name) + "</td><td>" + fmt(r.mark) + lim + "</td></tr>").join("");
+    '<tr class="rank-' + r.rank + '"><td><b>' + medal(r.rank) + r.rank + "</b></td><td>" + esc(r.roll) +
+    "</td><td>" + esc(r.name) + "</td><td><b>" + fmt(r.mark) + lim + "</b></td></tr>").join("");
 
   const same = a.same.length
-    ? a.same.map(g => '<div class="same-row"><b>' + fmt(g.mark) + lim + "</b> " +
-        g.students.map(n => esc(n)).join(", ") + "</div>").join("")
+    ? a.same.map(g => '<div class="same-row"><b>' + fmt(g.mark) + lim + "</b><span>" +
+        g.students.map(n => esc(n)).join(", ") + "</span></div>").join("")
     : '<div class="note">No two students have the same marks.</div>';
 
   return note +
-    '<div class="cards">' +
-    '<div class="card c-green"><span>⬆ Highest</span><b>' + fmt(a.max) + lim + '</b><div class="advice">' + names(a.max) + "</div></div>" +
-    '<div class="card c-red"><span>⬇ Lowest</span><b>' + fmt(a.min) + lim + '</b><div class="advice">' + names(a.min) + "</div></div>" +
-    '<div class="card c-blue"><span>📊 Average</span><b>' + fmt(a.avg) + lim + '</b><div class="advice">of ' + a.count + " students</div></div>" +
+    '<div class="cards analysis-stats">' +
+    '<div class="card"><div class="stat-top"><span class="stat-icon green">' + icon("trend") + '</span><span class="stat-label">Highest</span></div>' +
+      '<span class="stat-value green">' + fmt(a.max) + lim + '</span><div class="advice">' + names(a.max) + "</div></div>" +
+    '<div class="card"><div class="stat-top"><span class="stat-icon red">' + icon("trend") + '</span><span class="stat-label">Lowest</span></div>' +
+      '<span class="stat-value red">' + fmt(a.min) + lim + '</span><div class="advice">' + names(a.min) + "</div></div>" +
+    '<div class="card"><div class="stat-top"><span class="stat-icon">' + icon("chart") + '</span><span class="stat-label">Average</span></div>' +
+      '<span class="stat-value">' + fmt(a.avg) + lim + '</span><div class="advice">of ' + a.count + " students</div></div>" +
     "</div>" +
-    '<div class="sep">&gt; MERIT LIST</div>' +
+    '<div class="sep">Merit list</div>' +
     '<div class="note">Students with equal marks share the same rank (for example 1, 2, 2, 4).</div>' +
-    '<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Roll</th><th>Name</th><th>Marks</th></tr></thead><tbody>' +
+    '<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Roll no</th><th>Name</th><th>Marks</th></tr></thead><tbody>' +
     rows + "</tbody></table></div>" +
-    '<div class="sep">&gt; STUDENTS WITH THE SAME MARKS</div>' + same;
+    '<div class="sep">Students with the same marks</div>' + same;
 }
 
-
-/* ---------- forced password change (first login or after an admin reset) ---------- */
+/* ------------------------------------------------------------------ forced password change */
 function forcePasswordChange() {
   return new Promise(resolve => {
-    const w = document.createElement("div");
-    w.style.cssText = "position:fixed;inset:0;z-index:200;background:rgba(2,6,12,.94);display:grid;place-items:center;padding:20px;overflow:auto";
-    w.innerHTML =
-      '<div class="box login-card"><h2>&gt; Set a new password</h2>' +
-      '<div class="note">For your safety you must choose your own password before continuing.</div>' +
-      '<label class="field">Current password</label><input id="fpOld" type="password" autocomplete="current-password">' +
-      '<label class="field">New password (min 8 characters)</label><input id="fpNew" type="password" autocomplete="new-password">' +
-      '<label class="field">Repeat new password</label><input id="fpNew2" type="password" autocomplete="new-password">' +
-      '<div class="msg" id="fpMsg"></div><button class="btn" id="fpBtn">SAVE PASSWORD &gt;</button></div>';
-    document.body.appendChild(w);
-    const msg = t => (document.getElementById("fpMsg").textContent = "> " + t);
-    async function save() {
-      const o = document.getElementById("fpOld").value, n = document.getElementById("fpNew").value;
-      if (n !== document.getElementById("fpNew2").value) return msg("The two new passwords do not match");
-      try {
-        await api("/api/password", "POST", { old: o, new: n });
-        w.remove();
-        toast("PASSWORD CHANGED");
-        resolve();
-      } catch (e) { msg(e.message); }
-    }
-    document.getElementById("fpBtn").onclick = save;
-    w.addEventListener("keydown", e => { if (e.key === "Enter") save(); });
+    openModal({
+      title: "Set a new password",
+      subtitle: "For your security, choose your own password before continuing.",
+      dismissible: false,
+      body:
+        '<div class="field-group"><label class="field" for="fpOld">Current password</label>' +
+          '<div class="input-wrap">' + icon("lock") + '<input id="fpOld" type="password" autocomplete="current-password" placeholder="Your temporary password"></div></div>' +
+        '<div class="field-group"><label class="field" for="fpNew">New password</label>' +
+          '<div class="input-wrap">' + icon("key") + '<input id="fpNew" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div></div>' +
+        '<div class="field-group"><label class="field" for="fpNew2">Repeat new password</label>' +
+          '<div class="input-wrap">' + icon("key") + '<input id="fpNew2" type="password" autocomplete="new-password" placeholder="Type it again"></div></div>' +
+        '<div class="msg" id="fpMsg"></div>',
+      foot: '<button class="btn block" id="fpBtn" type="button">Save new password ' + icon("arrow-right") + "</button>",
+      onMount(root, close) {
+        const msg = (t, ok) => {
+          const el = root.querySelector("#fpMsg");
+          el.textContent = t;
+          el.classList.toggle("ok", !!ok);
+        };
+        async function save() {
+          const o = root.querySelector("#fpOld").value;
+          const n = root.querySelector("#fpNew").value;
+          if (n !== root.querySelector("#fpNew2").value) return msg("The two new passwords do not match");
+          if (n.length < 8) return msg("The new password must be at least 8 characters");
+          const btn = root.querySelector("#fpBtn");
+          btn.disabled = true;
+          btn.innerHTML = '<span class="spinner"></span> Saving...';
+          try {
+            await api("/api/password", "POST", { old: o, new: n });
+            close();
+            toast("Password updated");
+            resolve();
+          } catch (e) {
+            btn.disabled = false;
+            btn.innerHTML = "Save new password " + icon("arrow-right");
+            msg(e.message);
+          }
+        }
+        root.querySelector("#fpBtn").onclick = save;
+        root.addEventListener("keydown", e => { if (e.key === "Enter") save(); });
+      }
+    });
   });
 }
+
+/* ------------------------------------------------------------------ boot */
+initChartDefaults();
+initReveals();

@@ -10,14 +10,14 @@ def has(path, *words):
 
 print("=== FILES AND FEATURES ===")
 checks = [
-    ("app.py", ["def analyse(", "/api/subjects/<code>/analysis", "/api/admin/merit", "MAX ="]),
-    ("static/common.js", ["function analysisHTML", "function requireRole"]),
-    ("static/theme3d.css", [".rank1 td", ".login-card"]),
-    ("static/style.css", [":root"]),
-    ("static/login.html", ["doLogin"]),
-    ("static/student.html", ["runCalc", "pieCanvas"]),
+    ("app.py", ["def analyse(", "/api/subjects/<code>/analysis", "/api/admin/merit", "/api/admin/reset-all", "MAX ="]),
+    ("static/common.js", ["function analysisHTML", "function requireRole", "function openModal", "function countUp"]),
+    ("static/theme3d.css", [".login-card", ".ring-fg", ".arow"]),
+    ("static/style.css", [":root", ".appbar", "prefers-reduced-motion"]),
+    ("static/login.html", ["doLogin", "openForgot"]),
+    ("static/student.html", ["runCalc", "pieChart", "ringFg"]),
     ("static/teacher.html", ['id="an"', "loadAnalysis", "saveAllMarks"]),
-    ("static/admin.html", ['id="me"', "meOpen", "loadMerit", "bulkAdd"]),
+    ("static/admin.html", ['id="me"', "meOpen", "loadMerit", "bulkAdd", "bulkReset"]),
     (".gitignore", ["data.json", ".secret_key", "backups/", "venv/"]),
     ("test_api.py", ["tests passed"]),
 ]

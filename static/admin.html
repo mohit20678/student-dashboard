@@ -3,233 +3,368 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin - Student Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <title>Admin console · CampusDesk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <header>
-    <div class="logo">🛡️</div>
-    <div>
-      <h1>Admin <span>Panel</span></h1>
-      <p><i class="live"></i> FULL CONTROL<span class="cursor">_</span></p>
-    </div>
+  <header class="appbar">
+    <a class="brand" href="/admin">
+      <span class="brand-mark"><svg class="ico lg"><use href="#i-shield"/></svg></span>
+      <span class="brand-text">CampusDesk<small>Admin console</small></span>
+    </a>
     <div class="userbar">
-      <a href="/teacher"><button class="btn small">TEACHER PANEL</button></a>
-      <span id="who"></span>
-      <button class="btn small" onclick="logout()">LOGOUT</button>
+      <a href="/teacher" class="btn ghost small"><svg class="ico"><use href="#i-clipboard"/></svg> Teacher panel</a>
+      <div class="user-chip">
+        <span class="avatar" id="avatar">AD</span>
+        <span class="u-meta"><span class="u-name" id="who">Admin</span><span class="u-role">Administrator</span></span>
+      </div>
+      <button class="icon-btn danger" onclick="logout()" title="Sign out" aria-label="Sign out">
+        <svg class="ico"><use href="#i-logout"/></svg>
+      </button>
     </div>
   </header>
 
-  <main>
-    <div class="tabs">
-      <button class="on" onclick="tab('ov', this)">📊 Overview</button>
-      <button onclick="tab('st', this)">👥 Students</button>
-      <button onclick="tab('te', this)">📚 Teachers</button>
-      <button onclick="tab('su', this)">📖 Subjects</button>
-      <button onclick="tab('me', this); meOpen()">🏆 Merit List</button>
-      <button id="rqTab" onclick="tab('rq', this); rqLoad()">🔑 Reset</button>
-      <button onclick="tab('pw', this)">🔒 Password</button>
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow"><svg class="ico"><use href="#i-shield"/></svg> Full control</span>
+        <h1>Admin console</h1>
+        <p>Manage people, subjects, attendance and account security in one place.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn ghost" onclick="loadAll(); toast('Data refreshed')"><svg class="ico"><use href="#i-refresh"/></svg> Refresh</button>
+      </div>
     </div>
 
-    <!-- ================= OVERVIEW ================= -->
-    <section id="ov">
-      <div class="cards">
-        <div class="card c-blue tilt"><span>👥 Students</span><b id="k1">0</b></div>
-        <div class="card c-green tilt"><span>📚 Teachers</span><b id="k2">0</b></div>
-        <div class="card tilt"><span>📖 Subjects</span><b id="k3" style="color:var(--yellow)">0</b></div>
-        <div class="card c-blue tilt"><span>📈 College Average</span><b id="k4">0%</b></div>
-        <div class="card c-red tilt"><span>⚠️ Below 75%</span><b id="k5">0</b></div>
+    <div id="loading" class="empty">
+      <span class="spinner" style="border-color:#cbd5e1;border-top-color:var(--primary)"></span>
+      <b>Loading your campus</b>
+      <small>Fetching students, subjects and attendance…</small>
+    </div>
+
+    <div id="dash" class="hide">
+      <div class="tabs">
+        <button class="on" onclick="tab('ov', this)"><svg class="ico"><use href="#i-chart"/></svg> Overview</button>
+        <button onclick="tab('st', this)"><svg class="ico"><use href="#i-users"/></svg> Students</button>
+        <button onclick="tab('te', this)"><svg class="ico"><use href="#i-book"/></svg> Teachers</button>
+        <button onclick="tab('su', this)"><svg class="ico"><use href="#i-book"/></svg> Subjects</button>
+        <button onclick="tab('me', this); meOpen()"><svg class="ico"><use href="#i-trophy"/></svg> Merit list</button>
+        <button id="rqTab" onclick="tab('rq', this); rqLoad()"><svg class="ico"><use href="#i-key"/></svg> Passwords</button>
+        <button onclick="tab('pw', this)"><svg class="ico"><use href="#i-lock"/></svg> My account</button>
       </div>
 
-      <div class="box tilt">
-        <h3>All Students: Overall Attendance %</h3>
-        <div class="top-row"><label>Class</label><select id="ovClass" onchange="renderOverview()"></select></div>
-        <div class="chart-h" id="stH"><canvas id="cStu"></canvas></div>
-      </div>
-
-      <div class="two">
-        <div class="box tilt"><h3>Status Split</h3><div class="chart-h" style="height:280px"><canvas id="cPie"></canvas></div></div>
-        <div class="box tilt"><h3>Class-wise Average %</h3><div class="chart-h" style="height:280px"><canvas id="cCls"></canvas></div></div>
-      </div>
-      <div class="box tilt" style="margin-top:20px">
-        <h3>Subject-wise Average %</h3>
-        <div class="chart-h" style="height:300px"><canvas id="cSub"></canvas></div>
-      </div>
-    </section>
-
-    <!-- ================= STUDENTS ================= -->
-    <section id="st" class="hide">
-      <div class="box">
-        <h3>➕ Add One Student</h3>
-        <div class="form-row">
-          <input id="sRoll" placeholder="Roll No">
-          <input id="sName" placeholder="Full Name">
-          <input id="sClass" list="classList" placeholder="Class (e.g. CSE-3-A)">
-          <button class="btn" onclick="addStudent()">ADD</button>
+      <!-- ===================== overview ===================== -->
+      <section id="ov">
+        <div class="cards stagger">
+          <div class="card">
+            <div class="stat-top"><span class="stat-icon"><svg class="ico"><use href="#i-users"/></svg></span><span class="stat-label">Students</span></div>
+            <span class="stat-value" id="k1">0</span><div class="stat-foot">enrolled across all classes</div>
+          </div>
+          <div class="card">
+            <div class="stat-top"><span class="stat-icon green"><svg class="ico"><use href="#i-book"/></svg></span><span class="stat-label">Teachers</span></div>
+            <span class="stat-value" id="k2">0</span><div class="stat-foot">with portal accounts</div>
+          </div>
+          <div class="card">
+            <div class="stat-top"><span class="stat-icon amber"><svg class="ico"><use href="#i-clipboard"/></svg></span><span class="stat-label">Subjects</span></div>
+            <span class="stat-value" id="k3">0</span><div class="stat-foot">active this term</div>
+          </div>
+          <div class="card">
+            <div class="stat-top"><span class="stat-icon"><svg class="ico"><use href="#i-trend"/></svg></span><span class="stat-label">College average</span></div>
+            <span class="stat-value" id="k4">0%</span><div class="stat-foot">attendance across students</div>
+          </div>
+          <div class="card">
+            <div class="stat-top"><span class="stat-icon red"><svg class="ico"><use href="#i-alert"/></svg></span><span class="stat-label">Below 75%</span></div>
+            <span class="stat-value red" id="k5">0</span><div class="stat-foot">students needing attention</div>
+          </div>
         </div>
-        <div class="sep">&gt; OR ADD MANY AT ONCE</div>
-        <div class="note">One student per line: <b>rollno, name, class</b>. Copy them from Excel if you want. Each student's first password is their roll no.</div>
-        <textarea id="bulk" placeholder="22CS001, Arjun Reddy, CSE-3-A&#10;22CS002, Priya Sharma, CSE-3-A"></textarea>
-        <button class="btn" onclick="bulkAdd()">ADD ALL</button>
-      </div>
 
-      <div class="box" style="margin-top:20px">
-        <h3>All Students</h3>
-        <div class="top-row">
-          <select id="stClass" onchange="renderStudents()"></select>
-          <input id="stSearch" placeholder="🔍 Search name or roll..." oninput="renderStudents()">
+        <div class="box reveal">
+          <div class="box-head">
+            <h3><svg class="ico"><use href="#i-chart"/></svg> Student attendance</h3>
+            <div class="top-row" style="margin:0">
+              <label for="ovClass">Class</label>
+              <select id="ovClass" onchange="renderOverview()"></select>
+            </div>
+          </div>
+          <div class="chart-h" id="stH"><canvas id="cStu"></canvas></div>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Roll</th><th>Name</th><th>Class</th><th>Attendance</th><th>Present / Total</th><th></th></tr></thead>
-            <tbody id="stBody"></tbody>
-          </table>
-        </div>
-      </div>
 
-      <div class="box hide" id="detail" style="margin-top:20px">
-        <h3 id="dTitle"></h3>
-        <div class="chart-h" style="height:280px"><canvas id="cDet"></canvas></div>
-        <div class="table-wrap" style="margin-top:14px">
-          <table>
-            <thead><tr><th>Subject</th><th>Attendance</th><th>Mid 1</th><th>Mid 2</th><th>Internal</th><th>Class Test</th><th>Semester</th></tr></thead>
-            <tbody id="dBody"></tbody>
-          </table>
+        <div class="two reveal" style="margin-top:18px">
+          <div class="box">
+            <div class="box-head"><h3><svg class="ico"><use href="#i-target"/></svg> Status split</h3></div>
+            <div class="chart-h short"><canvas id="cPie"></canvas></div>
+          </div>
+          <div class="box">
+            <div class="box-head"><h3><svg class="ico"><use href="#i-users"/></svg> Class-wise average</h3></div>
+            <div class="chart-h short"><canvas id="cCls"></canvas></div>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ================= TEACHERS ================= -->
-    <section id="te" class="hide">
-      <div class="box">
-        <h3>➕ Add Teacher</h3>
-        <div class="form-row">
-          <input id="tUser" placeholder="Username (letters/numbers)">
-          <input id="tName" placeholder="Full Name">
-          <input id="tPass" placeholder="First password (optional)">
-          <button class="btn" onclick="addTeacher()">ADD</button>
+        <div class="box reveal" style="margin-top:18px">
+          <div class="box-head">
+            <h3><svg class="ico"><use href="#i-book"/></svg> Subject-wise average</h3>
+            <span class="box-sub">Average attendance % per subject</span>
+          </div>
+          <div class="chart-h" style="height:320px"><canvas id="cSub"></canvas></div>
         </div>
-        <div class="note">If you leave the password empty, it is the same as the username.</div>
-      </div>
-      <div class="box" style="margin-top:20px">
-        <h3>All Teachers</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Username</th><th>Name</th><th>Subjects</th><th></th></tr></thead>
-            <tbody id="teBody"></tbody>
-          </table>
+      </section>
+
+      <!-- ===================== students ===================== -->
+      <section id="st" class="hide">
+        <div class="grid">
+          <div class="box">
+            <div class="box-head"><h3><svg class="ico"><use href="#i-plus"/></svg> Add a student</h3></div>
+            <div class="form-row">
+              <input id="sRoll" placeholder="Roll no" aria-label="Roll number">
+              <input id="sName" placeholder="Full name" aria-label="Full name">
+              <input id="sClass" list="classList" placeholder="Class · e.g. CSE-3-A" aria-label="Class">
+            </div>
+            <div class="form-row" style="margin-top:10px">
+              <button class="btn" onclick="addStudent()"><svg class="ico"><use href="#i-plus"/></svg> Add student</button>
+            </div>
+            <p class="hint">Their first password is their roll number. They will be asked to change it at first login.</p>
+          </div>
+
+          <div class="box">
+            <div class="box-head"><h3><svg class="ico"><use href="#i-upload"/></svg> Add many at once</h3></div>
+            <div class="note" style="margin-top:0">One student per line: <b>roll no, name, class</b>. Paste directly from Excel or Sheets.</div>
+            <textarea id="bulk" placeholder="22CS001, Arjun Reddy, CSE-3-A&#10;22CS002, Priya Sharma, CSE-3-A"></textarea>
+            <button class="btn" onclick="bulkAdd()"><svg class="ico"><use href="#i-upload"/></svg> Add all students</button>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ================= SUBJECTS ================= -->
-    <section id="su" class="hide">
-      <div class="box">
-        <h3>➕ Add Subject</h3>
-        <div class="form-row">
-          <input id="uCode" placeholder="Code (e.g. CS101)">
-          <input id="uName" placeholder="Subject name">
-          <input id="uClass" list="classList" placeholder="Class (same as students)">
-          <select id="suTeacher"></select>
-          <button class="btn" onclick="addSubject()">ADD</button>
+        <div class="box" style="margin-top:18px">
+          <div class="box-head">
+            <h3><svg class="ico"><use href="#i-users"/></svg> All students <span class="badge indigo" id="stCount">0</span></h3>
+            <div class="top-row" style="margin:0">
+              <select id="stClass" onchange="renderStudents()" aria-label="Filter by class"></select>
+              <input id="stSearch" class="search" style="width:230px;margin:0" placeholder="Search name or roll no" oninput="renderStudents()" aria-label="Search students">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Class</th><th>Attendance</th><th>Present / total</th><th></th></tr></thead>
+              <tbody id="stBody"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="note">The class must be spelled exactly like the students' class, so those students see this subject.</div>
-      </div>
-      <div class="box" style="margin-top:20px">
-        <h3>All Subjects</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Code</th><th>Subject</th><th>Class</th><th>Teacher</th><th></th></tr></thead>
-            <tbody id="suBody"></tbody>
-          </table>
+
+        <div class="box hide" id="detail" style="margin-top:18px">
+          <div class="detail-head">
+            <div>
+              <h3 id="dTitle">Student detail</h3>
+              <p class="box-sub" id="dSub"></p>
+            </div>
+            <button class="btn ghost small" onclick="document.getElementById('detail').classList.add('hide')">
+              <svg class="ico"><use href="#i-x"/></svg> Close
+            </button>
+          </div>
+          <div class="chart-h short"><canvas id="cDet"></canvas></div>
+          <div class="table-wrap" style="margin-top:14px">
+            <table>
+              <thead><tr><th>Subject</th><th>Attendance</th><th>Mid 1</th><th>Mid 2</th><th>Internal</th><th>Class test</th><th>Semester</th></tr></thead>
+              <tbody id="dBody"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ================= MERIT ================= -->
-    <section id="me" class="box hide">
-      <h3>Marks Analysis &amp; Merit List</h3>
-      <div class="top-row">
-        <label>Class</label><select id="meClass" onchange="meFillSubjects(); loadMerit()"></select>
-        <label>Subject</label><select id="meSub" onchange="loadMerit()"></select>
-        <label>Show</label><select id="meField" onchange="loadMerit()"><option value="total">Total marks</option><option value="mid1">Mid 1</option><option value="mid2">Mid 2</option><option value="internal">Internal</option><option value="test">Class Test</option><option value="sem">Semester</option></select>
-      </div>
-      <div id="meBox"></div>
-    </section>
+      <!-- ===================== teachers ===================== -->
+      <section id="te" class="hide">
+        <div class="box">
+          <div class="box-head"><h3><svg class="ico"><use href="#i-plus"/></svg> Add a teacher</h3></div>
+          <div class="form-row">
+            <input id="tUser" placeholder="Username · letters and numbers" aria-label="Teacher username">
+            <input id="tName" placeholder="Full name" aria-label="Teacher name">
+            <input id="tPass" placeholder="First password · optional" aria-label="First password">
+            <button class="btn" onclick="addTeacher()"><svg class="ico"><use href="#i-plus"/></svg> Add teacher</button>
+          </div>
+          <p class="hint">If you leave the password empty, it becomes the same as the username.</p>
+        </div>
 
-    <!-- ================= RESET ================= -->
-    <section id="rq" class="box hide">
-      <h3>Password Reset Requests</h3>
-      <div class="note">Students and teachers who clicked "Forgot password?" appear here. Give a temporary password and tell it to them in person. They must choose their own at login.</div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Requested</th><th></th></tr></thead>
-        <tbody id="rqBody"></tbody>
-      </table></div>
-      <div id="rqResult"></div>
-      <div class="sep">&gt; ADMIN RECOVERY CODE</div>
-      <div class="note">If you forget your own password, this code resets it from the login page (Admin tab, Forgot password). Each code works once. Keep it private and away from this computer, for example in a password manager.</div>
-      <div class="pw-row"><input id="rcPass" type="password" placeholder="Your current password"><button class="btn" onclick="makeRecovery()">GENERATE NEW CODE</button></div>
-      <div id="rcResult"></div>
-    </section>
+        <div class="box" style="margin-top:18px">
+          <div class="box-head"><h3><svg class="ico"><use href="#i-book"/></svg> All teachers</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Username</th><th>Name</th><th>Subjects</th><th></th></tr></thead>
+              <tbody id="teBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-    <!-- ================= PASSWORD ================= -->
-    <section id="pw" class="box hide">
-      <h3>Change Admin Password</h3>
-      <div class="note">Do this now: the starting password <b>admin123</b> is public.</div>
-      <div class="pw-row">
-        <input id="oldp" type="password" placeholder="Old password">
-        <input id="newp" type="password" placeholder="New password">
-        <button class="btn" onclick="changePw()">CHANGE</button>
-      </div>
-    </section>
+      <!-- ===================== subjects ===================== -->
+      <section id="su" class="hide">
+        <div class="box">
+          <div class="box-head"><h3><svg class="ico"><use href="#i-plus"/></svg> Add a subject</h3></div>
+          <div class="form-row">
+            <input id="uCode" placeholder="Code · e.g. CS101" aria-label="Subject code">
+            <input id="uName" placeholder="Subject name" aria-label="Subject name">
+            <input id="uClass" list="classList" placeholder="Class · must match students" aria-label="Class">
+            <select id="suTeacher" aria-label="Teacher"></select>
+            <button class="btn" onclick="addSubject()"><svg class="ico"><use href="#i-plus"/></svg> Add subject</button>
+          </div>
+          <p class="hint">The class name must match the students' class exactly, otherwise students will not see this subject.</p>
+        </div>
+
+        <div class="box" style="margin-top:18px">
+          <div class="box-head"><h3><svg class="ico"><use href="#i-book"/></svg> All subjects</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Code</th><th>Subject</th><th>Class</th><th>Teacher</th><th></th></tr></thead>
+              <tbody id="suBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== merit ===================== -->
+      <section id="me" class="box hide">
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-trophy"/></svg> Marks analysis &amp; merit list</h3>
+          <div class="top-row" style="margin:0">
+            <label for="meClass">Class</label>
+            <select id="meClass" onchange="meFillSubjects(); loadMerit()"></select>
+            <label for="meSub">Subject</label>
+            <select id="meSub" onchange="loadMerit()"></select>
+            <label for="meField">Show</label>
+            <select id="meField" onchange="loadMerit()">
+              <option value="total">Total marks</option>
+              <option value="mid1">Mid 1</option>
+              <option value="mid2">Mid 2</option>
+              <option value="internal">Internal</option>
+              <option value="test">Class test</option>
+              <option value="sem">Semester</option>
+            </select>
+          </div>
+        </div>
+        <div id="meBox"></div>
+      </section>
+
+      <!-- ===================== passwords ===================== -->
+      <section id="rq" class="hide">
+        <div class="box">
+          <div class="box-head">
+            <h3><svg class="ico"><use href="#i-key"/></svg> Password reset requests</h3>
+            <button class="btn ghost small" onclick="rqLoad()"><svg class="ico"><use href="#i-refresh"/></svg> Refresh</button>
+          </div>
+          <p class="note">Students and teachers who clicked “Forgot password?” appear here. Give them a temporary password and tell it to them in person. They must choose their own password at login.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Requested</th><th></th></tr></thead>
+              <tbody id="rqBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="box" style="margin-top:18px">
+          <div class="box-head">
+            <h3><svg class="ico"><use href="#i-refresh"/></svg> Reset all passwords</h3>
+            <span class="badge red">High impact</span>
+          </div>
+          <p class="note">Use this only at the start of a term or after a security problem. Every affected account gets a new password and must choose a fresh one at their next login. Your own admin account is never changed here.</p>
+          <div class="bulk-panel">
+            <div>
+              <label class="field" for="bulkScope">Who should be reset</label>
+              <select id="bulkScope">
+                <option value="all">All students and teachers</option>
+                <option value="students">Students only</option>
+                <option value="teachers">Teachers only</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="bulkMode">New password</label>
+              <select id="bulkMode">
+                <option value="random">One-time temporary passwords (recommended)</option>
+                <option value="username">Their username / roll number</option>
+              </select>
+            </div>
+            <button class="btn danger" onclick="bulkReset(this)"><svg class="ico"><use href="#i-refresh"/></svg> Reset passwords</button>
+          </div>
+          <p class="bulk-hint">Temporary passwords are shown once, right below. Copy or download them before leaving this page.</p>
+          <div id="bulkOut" class="bulk-out"></div>
+        </div>
+
+        <div class="box" style="margin-top:18px">
+          <div class="box-head"><h3><svg class="ico"><use href="#i-lock"/></svg> Admin recovery code</h3></div>
+          <p class="note">If you forget your own password, this code resets it from the login page (Admin tab → Forgot password). Each code works once. Keep it private and away from this computer — for example in a password manager.</p>
+          <div class="pw-row">
+            <input id="rcPass" type="password" placeholder="Your current password" autocomplete="current-password">
+            <button class="btn" onclick="makeRecovery()"><svg class="ico"><use href="#i-key"/></svg> Generate new code</button>
+          </div>
+          <div id="rcResult"></div>
+        </div>
+      </section>
+
+      <!-- ===================== my account ===================== -->
+      <section id="pw" class="box hide">
+        <div class="box-head">
+          <h3><svg class="ico"><use href="#i-lock"/></svg> Change admin password</h3>
+          <span class="box-sub">Keep your account secure</span>
+        </div>
+        <p class="note">Choose a strong password with at least 8 characters. Nobody else can see it, including teachers.</p>
+        <div class="pw-row">
+          <input id="oldp" type="password" placeholder="Current password" autocomplete="current-password">
+          <input id="newp" type="password" placeholder="New password" autocomplete="new-password">
+          <button class="btn" onclick="changePw()">Update password</button>
+        </div>
+      </section>
+    </div>
 
     <datalist id="classList"></datalist>
   </main>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="/static/common.js"></script>
   <script>
     let OV = [], AD = null;
     const charts = {};
-    const COL = { green: "#00ffa3", yellow: "#ffe45e", red: "#ff4d4d", none: "#7d93ad" };
+    const COL = CHART_COLORS;
     const FIELDS = ["mid1", "mid2", "internal", "test", "sem"];
     const q = s => esc(s).replace(/"/g, "&quot;");
-    const statusOf = p => (p < 75 ? "red" : p < 80 ? "yellow" : "green");
 
-    Chart.defaults.color = "#7d93ad";
-    Chart.defaults.font.family = "VT323, monospace";
-    Chart.defaults.font.size = 16;
-    Chart.defaults.borderColor = "rgba(0, 229, 255, 0.12)";
-
-    function mk(id, cfg) {
-      if (charts[id]) charts[id].destroy();
-      charts[id] = new Chart(document.getElementById(id), cfg);
-    }
-    const bar = (labels, data, opts = {}) => ({
-      type: "bar",
-      data: { labels, datasets: [{ data, backgroundColor: data.map(p => COL[statusOf(p)]), borderColor: "#d8f8ff", borderWidth: 1 }] },
-      options: Object.assign({ maintainAspectRatio: false, plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true, max: 100 } } }, opts)
-    });
+    initChartDefaults();
 
     (async () => {
       const me = await requireRole("admin");
       document.getElementById("who").textContent = me.name;
+      document.getElementById("avatar").textContent = initials(me.name);
       await loadAll();
     })();
 
     async function loadAll() {
-      [OV, AD] = await Promise.all([api("/api/admin/overview"), api("/api/admin/data")]);
-      fillFilters(); renderOverview(); renderStudents(); renderTeachers(); renderSubjects();
+      try {
+        [OV, AD] = await Promise.all([api("/api/admin/overview"), api("/api/admin/data")]);
+        document.getElementById("loading").classList.add("hide");
+        document.getElementById("dash").classList.remove("hide");
+        fillFilters();
+        renderOverview();
+        renderStudents();
+        renderTeachers();
+        renderSubjects();
+        initReveals();
+        rqLoad(true);
+      } catch (e) { toast(e.message, false); }
     }
 
     function tab(id, btn) {
-      ["ov", "st", "te", "su", "me", "rq", "pw"].forEach(x => document.getElementById(x).classList.toggle("hide", x !== id));
+      ["ov", "st", "te", "su", "me", "rq", "pw"].forEach(x => {
+        const el = document.getElementById(x);
+        const active = x === id;
+        el.classList.toggle("hide", !active);
+        if (active) {
+          el.classList.remove("panel-in");
+          void el.offsetWidth;
+          el.classList.add("panel-in");
+        }
+      });
       document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("on"));
       btn.classList.add("on");
+      initReveals();
     }
 
     function classes() {
@@ -240,172 +375,324 @@
       const cl = classes();
       ["ovClass", "stClass"].forEach(id => {
         const el = document.getElementById(id), v = el.value;
-        el.innerHTML = '<option value="">All classes</option>' + cl.map(c => `<option value="${q(c)}">${esc(c)}</option>`).join("");
+        el.innerHTML = '<option value="">All classes</option>' + cl.map(c => '<option value="' + q(c) + '">' + esc(c) + "</option>").join("");
         el.value = cl.includes(v) ? v : "";
       });
-      document.getElementById("classList").innerHTML = cl.map(c => `<option value="${q(c)}">`).join("");
+      document.getElementById("classList").innerHTML = cl.map(c => '<option value="' + q(c) + '">').join("");
+
       const t = document.getElementById("suTeacher"), tv = t.value;
       t.innerHTML = AD.teachers.length
-        ? AD.teachers.map(x => `<option value="${q(x.username)}">${esc(x.name)} (${esc(x.username)})</option>`).join("")
+        ? AD.teachers.map(x => '<option value="' + q(x.username) + '">' + esc(x.name) + " (" + esc(x.username) + ")</option>").join("")
         : '<option value="">Add a teacher first</option>';
       if (tv) t.value = tv;
     }
 
-    /* ---------------- overview ---------------- */
+    /* ================================================== overview */
+    function centerTotal(total) {
+      return {
+        id: "centerTotal",
+        afterDraw(chart) {
+          const { ctx, chartArea } = chart;
+          if (!chartArea) return;
+          const x = (chartArea.left + chartArea.right) / 2;
+          const y = (chartArea.top + chartArea.bottom) / 2;
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = '700 22px "Inter", system-ui, sans-serif';
+          ctx.fillText(String(total), x, y - 3);
+          ctx.fillStyle = "#7c8aa3";
+          ctx.font = '600 9px "Inter", system-ui, sans-serif';
+          ctx.fillText("STUDENTS", x, y + 15);
+          ctx.restore();
+        }
+      };
+    }
+
+    function mk(id, cfg) {
+      if (charts[id]) charts[id].destroy();
+      const el = document.getElementById(id);
+      if (!el) return;
+      charts[id] = new Chart(el, cfg);
+    }
+
+    const pctTooltip = {
+      callbacks: {
+        label: c => {
+          const horizontal = c.chart.options.indexAxis === "y";
+          const v = c.dataset.type === "line" ? c.parsed.y : (horizontal ? c.parsed.x : c.parsed.y);
+          return (c.dataset.type === "line" ? "Minimum " : "") + v + "%";
+        }
+      }
+    };
+
+    const bar = (labels, data, horizontal) => ({
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          data,
+          backgroundColor: data.map(p => COL[statusOf(p)]),
+          borderRadius: 7,
+          borderSkipped: false,
+          maxBarThickness: 26,
+          categoryPercentage: 0.7
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        indexAxis: horizontal ? "y" : "x",
+        animation: { duration: 1000, easing: "easeOutQuart" },
+        plugins: { legend: { display: false }, tooltip: pctTooltip },
+        scales: horizontal
+          ? {
+              x: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" }, grid: { color: COL.grid }, border: { display: false } },
+              y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10.5 } } }
+            }
+          : {
+              y: { beginAtZero: true, max: 100, ticks: { stepSize: 25, callback: v => v + "%" }, grid: { color: COL.grid }, border: { display: false } },
+              x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10.5 } } }
+            }
+      }
+    });
+
     function renderOverview() {
       const cls = document.getElementById("ovClass").value;
-      const withData = OV.filter(s => s.overall.total > 0);
-      const avg = withData.length ? withData.reduce((a, s) => a + s.overall.percent, 0) / withData.length : 0;
+      const allData = OV.filter(s => s.overall.total > 0);
+      const withData = allData.filter(s => !cls || s.klass === cls);
+      const avg = allData.length ? allData.reduce((a, s) => a + s.overall.percent, 0) / allData.length : 0;
       const cnt = { red: 0, yellow: 0, green: 0 };
       withData.forEach(s => cnt[s.overall.status]++);
 
-      document.getElementById("k1").textContent = OV.length;
-      document.getElementById("k2").textContent = AD.teachers.length;
-      document.getElementById("k3").textContent = AD.subjects.length;
-      document.getElementById("k4").textContent = avg.toFixed(1) + "%";
-      document.getElementById("k5").textContent = cnt.red;
+      countUp(document.getElementById("k1"), OV.length, { duration: 750 });
+      countUp(document.getElementById("k2"), AD.teachers.length, { duration: 750 });
+      countUp(document.getElementById("k3"), AD.subjects.length, { duration: 750 });
+      countUp(document.getElementById("k4"), avg, { decimals: 1, suffix: "%", duration: 900 });
+      countUp(document.getElementById("k5"), allData.filter(s => s.overall.status === "red").length, { duration: 750 });
 
-      const list = OV.filter(s => (!cls || s.klass === cls) && s.overall.total > 0)
-                     .sort((a, b) => a.overall.percent - b.overall.percent);
-      document.getElementById("stH").style.height = Math.max(240, list.length * 28 + 60) + "px";
-      mk("cStu", bar(list.map(s => s.name), list.map(s => s.overall.percent),
-        { indexAxis: "y", scales: { x: { beginAtZero: true, max: 100 }, y: {} } }));
+      const list = [...withData].sort((a, b) => a.overall.percent - b.overall.percent);
+      document.getElementById("stH").style.height = Math.max(240, list.length * 30 + 56) + "px";
+      mk("cStu", list.length
+        ? bar(list.map(s => s.name), list.map(s => s.overall.percent), true)
+        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
 
       mk("cPie", {
         type: "doughnut",
-        data: { labels: ["Below 75%", "Borderline", "Safe"],
-          datasets: [{ data: [cnt.red, cnt.yellow, cnt.green], backgroundColor: [COL.red, COL.yellow, COL.green], borderColor: "#04070d", borderWidth: 3 }] },
-        options: { maintainAspectRatio: false, cutout: "55%", animation: { animateRotate: true, duration: 1500 } }
+        data: {
+          labels: ["Below 75%", "Borderline", "Safe"],
+          datasets: [{
+            data: [cnt.red, cnt.yellow, cnt.green],
+            backgroundColor: [COL.red, COL.yellow, COL.green],
+            borderColor: "#ffffff",
+            borderWidth: 4,
+            hoverOffset: 5
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          cutout: "68%",
+          animation: { animateRotate: true, duration: 1100, easing: "easeOutQuart" },
+          plugins: { legend: { position: "bottom", labels: { padding: 14, font: { size: 11 } } } }
+        },
+        plugins: [centerTotal(withData.length)]
       });
 
       const byClass = {};
-      withData.forEach(s => { byClass[s.klass] = byClass[s.klass] || []; byClass[s.klass].push(s.overall.percent); });
+      withData.forEach(s => { (byClass[s.klass] = byClass[s.klass] || []).push(s.overall.percent); });
       const cNames = Object.keys(byClass).sort();
-      mk("cCls", bar(cNames, cNames.map(c => +(byClass[c].reduce((a, b) => a + b, 0) / byClass[c].length).toFixed(1))));
+      mk("cCls", cNames.length
+        ? bar(cNames, cNames.map(c => +(byClass[c].reduce((a, b) => a + b, 0) / byClass[c].length).toFixed(1)), false)
+        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
 
       const acc = {};
       OV.forEach(s => s.subjects.forEach(x => {
-        if (!x.total) return;
+        if (!x.total || (cls && s.klass !== cls)) return;
         const a = (acc[x.code] = acc[x.code] || [0, 0]);
         a[0] += x.percent; a[1]++;
       }));
       const codes = Object.keys(acc);
-      mk("cSub", bar(
-        codes.map(c => { const sb = AD.subjects.find(z => z.code === c); return sb ? sb.name + " (" + sb.klass + ")" : c; }),
-        codes.map(c => +(acc[c][0] / acc[c][1]).toFixed(1))
-      ));
+      const subLabels = codes.map(c => {
+        const sb = AD.subjects.find(z => z.code === c);
+        return sb ? sb.name : c;
+      });
+      mk("cSub", codes.length
+        ? bar(subLabels, codes.map(c => +(acc[c][0] / acc[c][1]).toFixed(1)), true)
+        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
+
+      initReveals();
     }
 
-    /* ---------------- students ---------------- */
+    /* ================================================== students */
     function renderStudents() {
       const cls = document.getElementById("stClass").value;
-      const qy = document.getElementById("stSearch").value.toLowerCase();
+      const qy = document.getElementById("stSearch").value.toLowerCase().trim();
       const rows = OV.filter(s => (!cls || s.klass === cls) &&
-        (s.name.toLowerCase().includes(qy) || s.roll.toLowerCase().includes(qy)));
+        (!qy || s.name.toLowerCase().includes(qy) || s.roll.toLowerCase().includes(qy)))
+        .sort((a, b) => a.klass.localeCompare(b.klass) || a.roll.localeCompare(b.roll));
+      document.getElementById("stCount").textContent = rows.length;
+
       document.getElementById("stBody").innerHTML = rows.length
-        ? rows.map(s => `<tr>
-            <td>${esc(s.roll)}</td><td>${esc(s.name)}</td><td>${esc(s.klass)}</td>
-            <td class="${s.overall.status}">${s.overall.total ? s.overall.percent + "%" : "-"}</td>
-            <td>${s.overall.present} / ${s.overall.total}</td>
-            <td><div class="actions">
-              <button class="btn small" data-act="view" data-id="${q(s.roll)}">VIEW</button>
-              <button class="btn small" data-act="reset" data-id="${q(s.roll)}">RESET PW</button>
-              <button class="btn small del" data-act="delStu" data-id="${q(s.roll)}">DELETE</button>
-            </div></td></tr>`).join("")
-        : '<tr><td colspan="6" style="color:var(--muted)">No students yet. Add them above.</td></tr>';
+        ? rows.map(s => {
+            const pct = s.overall.total ? s.overall.percent + "%" : "No data";
+            const badge = s.overall.total ? s.overall.status : "none";
+            return "<tr>" +
+              "<td><b>" + esc(s.name) + '</b><div class="box-sub">' + esc(s.roll) + "</div></td>" +
+              "<td>" + esc(s.klass) + "</td>" +
+              '<td><span class="badge ' + badge + '"><i class="dot"></i>' + pct + "</span></td>" +
+              "<td>" + s.overall.present + " / " + s.overall.total + "</td>" +
+              '<td><div class="actions">' +
+                '<button class="btn small ghost" data-act="view" data-id="' + q(s.roll) + '">View</button>' +
+                '<button class="btn small subtle" data-act="reset" data-id="' + q(s.roll) + '">Reset password</button>' +
+                '<button class="btn small danger" data-act="delStu" data-id="' + q(s.roll) + '">Delete</button>' +
+              "</div></td></tr>";
+          }).join("")
+        : '<tr><td colspan="5"><div class="empty">' + icon("users") + "<b>No students found</b><small>Add a student above or clear the search.</small></div></td></tr>";
     }
 
     function view(roll) {
       const s = OV.find(x => x.roll === roll);
       if (!s) return;
       document.getElementById("detail").classList.remove("hide");
-      document.getElementById("dTitle").textContent = s.name + " (" + s.roll + ") | " + s.klass + " | Overall " +
-        (s.overall.total ? s.overall.percent + "%" : "no classes yet");
+      document.getElementById("dTitle").textContent = s.name + " · " + s.roll;
+      document.getElementById("dSub").textContent = s.klass + " · Overall attendance " +
+        (s.overall.total ? s.overall.percent + "% (" + s.overall.present + "/" + s.overall.total + ")" : "not recorded yet");
+
+      const subs = s.subjects.filter(x => x.total > 0);
       mk("cDet", {
+        type: "bar",
         data: {
-          labels: s.subjects.map(x => x.name),
+          labels: subs.map(x => x.name),
           datasets: [
-            { type: "bar", data: s.subjects.map(x => x.percent), backgroundColor: s.subjects.map(x => COL[x.status]), borderColor: "#d8f8ff", borderWidth: 1 },
-            { type: "line", data: s.subjects.map(() => 75), borderColor: "#ffe45e", borderDash: [8, 6], pointRadius: 0, borderWidth: 2 }
+            {
+              type: "bar",
+              data: subs.map(x => x.percent),
+              backgroundColor: subs.map(x => COL[x.status]),
+              borderRadius: 7,
+              borderSkipped: false,
+              maxBarThickness: 38
+            },
+            {
+              type: "line",
+              data: subs.map(() => 75),
+              borderColor: "#94a3b8",
+              borderDash: [5, 5],
+              borderWidth: 1.5,
+              pointRadius: 0
+            }
           ]
         },
-        options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } }
+        options: {
+          maintainAspectRatio: false,
+          animation: { duration: 900, easing: "easeOutQuart" },
+          plugins: { legend: { display: false }, tooltip: pctTooltip },
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { stepSize: 25, callback: v => v + "%" }, grid: { color: COL.grid }, border: { display: false } },
+            x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10.5 } } }
+          }
+        }
       });
+
       document.getElementById("dBody").innerHTML = s.subjects.length
-        ? s.subjects.map(x => `<tr><td>${esc(x.name)}</td><td class="${x.status}">${x.total ? x.percent + "% (" + x.present + "/" + x.total + ")" : "-"}</td>` +
-            FIELDS.map(k => "<td>" + (x.marks[k] !== undefined ? x.marks[k] + " / " + AD.max[k] : "-") + "</td>").join("") + "</tr>").join("")
-        : '<tr><td colspan="7" style="color:var(--muted)">No subjects for this class yet.</td></tr>';
-      document.getElementById("detail").scrollIntoView({ behavior: "smooth" });
+        ? s.subjects.map(x =>
+            "<tr><td><b>" + esc(x.name) + "</b></td>" +
+            '<td><span class="badge ' + x.status + '">' + (x.total ? x.percent + "% · " + x.present + "/" + x.total : "No data") + "</span></td>" +
+            FIELDS.map(k => "<td>" + (x.marks[k] !== undefined ? fmt(x.marks[k]) + ' <small class="muted">/ ' + AD.max[k] + "</small>" : '<span class="muted">—</span>') + "</td>").join("") +
+            "</tr>").join("")
+        : '<tr><td colspan="7"><div class="empty">' + icon("book") + "<b>No subjects in this class</b><small>Add a subject to see attendance here.</small></div></td></tr>";
+      document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    /* ---------------- teachers / subjects ---------------- */
+    /* ================================================== teachers / subjects */
     function renderTeachers() {
       document.getElementById("teBody").innerHTML = AD.teachers.length
-        ? AD.teachers.map(t => `<tr><td>${esc(t.username)}</td><td>${esc(t.name)}</td>
-            <td>${AD.subjects.filter(s => s.teacher === t.username).map(s => esc(s.code)).join(", ") || "-"}</td>
-            <td><div class="actions">
-              <button class="btn small" data-act="reset" data-id="${q(t.username)}">RESET PW</button>
-              <button class="btn small del" data-act="delTea" data-id="${q(t.username)}">DELETE</button>
-            </div></td></tr>`).join("")
-        : '<tr><td colspan="4" style="color:var(--muted)">No teachers yet.</td></tr>';
+        ? AD.teachers.map(t => {
+            const subs = AD.subjects.filter(s => s.teacher === t.username);
+            return "<tr><td><b>" + esc(t.username) + "</b></td><td>" + esc(t.name) + "</td>" +
+              "<td>" + (subs.length ? subs.map(s => '<span class="badge indigo">' + esc(s.code) + "</span>").join(" ") : '<span class="muted">—</span>') + "</td>" +
+              '<td><div class="actions">' +
+                '<button class="btn small subtle" data-act="reset" data-id="' + q(t.username) + '">Reset password</button>' +
+                '<button class="btn small danger" data-act="delTea" data-id="' + q(t.username) + '">Delete</button>' +
+              "</div></td></tr>";
+          }).join("")
+        : '<tr><td colspan="4"><div class="empty">' + icon("book") + "<b>No teachers yet</b><small>Add your first teacher above.</small></div></td></tr>";
     }
 
     function renderSubjects() {
       document.getElementById("suBody").innerHTML = AD.subjects.length
         ? AD.subjects.map(s => {
             const t = AD.teachers.find(x => x.username === s.teacher);
-            return `<tr><td>${esc(s.code)}</td><td>${esc(s.name)}</td><td>${esc(s.klass)}</td>
-              <td>${esc(t ? t.name : s.teacher)}</td>
-              <td><button class="btn small del" data-act="delSub" data-id="${q(s.code)}">DELETE</button></td></tr>`;
+            return "<tr><td><span class=\"badge indigo\">" + esc(s.code) + "</span></td><td><b>" + esc(s.name) + "</b></td>" +
+              "<td>" + esc(s.klass) + "</td><td>" + esc(t ? t.name : s.teacher) + "</td>" +
+              '<td><button class="btn small danger" data-act="delSub" data-id="' + q(s.code) + '">Delete</button></td></tr>';
           }).join("")
-        : '<tr><td colspan="5" style="color:var(--muted)">No subjects yet.</td></tr>';
+        : '<tr><td colspan="5"><div class="empty">' + icon("book") + "<b>No subjects yet</b><small>Add a subject and assign a teacher.</small></div></td></tr>";
     }
 
-    /* ---------------- actions ---------------- */
-    async function run(fn, okMsg) {
-      try { await fn(); toast(okMsg); await loadAll(); return true; }
-      catch (e) { toast(e.message.toUpperCase(), false); return false; }
-    }
-    const val = id => document.getElementById(id).value.trim();
+    /* ================================================== actions */
+    function val(id) { return document.getElementById(id).value.trim(); }
     const clear = (...ids) => ids.forEach(i => (document.getElementById(i).value = ""));
 
     async function addStudent() {
-      if (await run(() => api("/api/admin/students", "POST", { roll: val("sRoll"), name: val("sName"), klass: val("sClass") }), "STUDENT ADDED"))
+      try {
+        await api("/api/admin/students", "POST", { roll: val("sRoll"), name: val("sName"), klass: val("sClass") });
+        toast("Student added");
         clear("sRoll", "sName");
+        await loadAll();
+      } catch (e) { toast(e.message, false); }
     }
 
     async function bulkAdd() {
       const text = document.getElementById("bulk").value;
-      if (!text.trim()) { toast("PASTE SOME STUDENTS FIRST", false); return; }
+      if (!text.trim()) { toast("Paste some students first", false); return; }
       try {
         const r = await api("/api/admin/students/bulk", "POST", { text });
-        toast("ADDED " + r.added + (r.skipped.length ? ", SKIPPED " + r.skipped.length : ""), r.added > 0);
-        if (r.skipped.length) alert("Skipped:\n" + r.skipped.join("\n"));
+        toast("Added " + r.added + " student" + (r.added === 1 ? "" : "s") + (r.skipped.length ? ", skipped " + r.skipped.length : ""), r.added > 0);
+        if (r.skipped.length) {
+          openModal({
+            title: "Some rows were skipped",
+            body: '<p style="margin:0 0 12px;color:var(--text-2);font-size:13.5px">These lines could not be added:</p>' +
+              '<div class="result" style="margin-top:0">' + r.skipped.map(s => "<div style=\"margin:4px 0\">" + esc(s) + "</div>").join("") + "</div>",
+            foot: '<button class="btn" data-done>Got it</button>',
+            onMount(root, close) { root.querySelector("[data-done]").onclick = close; }
+          });
+        }
         document.getElementById("bulk").value = "";
         await loadAll();
-      } catch (e) { toast(e.message.toUpperCase(), false); }
+      } catch (e) { toast(e.message, false); }
     }
 
     async function addTeacher() {
-      if (await run(() => api("/api/admin/teachers", "POST", { username: val("tUser"), name: val("tName"), password: val("tPass") }), "TEACHER ADDED"))
+      try {
+        await api("/api/admin/teachers", "POST", { username: val("tUser"), name: val("tName"), password: val("tPass") });
+        toast("Teacher added");
         clear("tUser", "tName", "tPass");
+        await loadAll();
+      } catch (e) { toast(e.message, false); }
     }
 
     async function addSubject() {
-      if (await run(() => api("/api/admin/subjects", "POST",
-        { code: val("uCode"), name: val("uName"), klass: val("uClass"), teacher: document.getElementById("suTeacher").value }), "SUBJECT ADDED"))
+      try {
+        await api("/api/admin/subjects", "POST", {
+          code: val("uCode"), name: val("uName"), klass: val("uClass"),
+          teacher: document.getElementById("suTeacher").value
+        });
+        toast("Subject added");
         clear("uCode", "uName");
+        await loadAll();
+      } catch (e) { toast(e.message, false); }
     }
 
+    /* ================================================== merit */
     function meFillSubjects() {
       const k = document.getElementById("meClass").value;
       document.getElementById("meSub").innerHTML = '<option value="">All subjects (combined)</option>' +
-        AD.subjects.filter(s => s.klass === k).map(s => `<option value="${q(s.code)}">${esc(s.name)}</option>`).join("");
+        AD.subjects.filter(s => s.klass === k).map(s => '<option value="' + q(s.code) + '">' + esc(s.name) + "</option>").join("");
     }
 
     function meOpen() {
       const el = document.getElementById("meClass"), v = el.value, cl = classes();
-      el.innerHTML = cl.map(c => `<option value="${q(c)}">${esc(c)}</option>`).join("");
+      el.innerHTML = cl.map(c => '<option value="' + q(c) + '">' + esc(c) + "</option>").join("");
       if (cl.includes(v)) el.value = v;
       meFillSubjects();
       loadMerit();
@@ -416,41 +703,32 @@
       const code = document.getElementById("meSub").value;
       const f = document.getElementById("meField").value;
       const box = document.getElementById("meBox");
-      if (!k) { box.innerHTML = '<div class="note">Add students and subjects first.</div>'; return; }
+      if (!k) { box.innerHTML = '<div class="empty">' + icon("users") + "<b>No classes yet</b><small>Add students and subjects first.</small></div>"; return; }
+      box.innerHTML = '<div class="empty"><span class="spinner" style="border-color:#cbd5e1;border-top-color:var(--primary)"></span><b>Loading merit list</b></div>';
       const url = code
         ? "/api/subjects/" + encodeURIComponent(code) + "/analysis?field=" + f
         : "/api/admin/merit?klass=" + encodeURIComponent(k) + "&field=" + f;
-      try { box.innerHTML = analysisHTML(await api(url)); }
-      catch (e) { toast(e.message.toUpperCase(), false); }
+      try {
+        box.innerHTML = analysisHTML(await api(url));
+        initReveals();
+      } catch (e) { box.innerHTML = ""; toast(e.message, false); }
     }
 
+    /* ================================================== password requests */
     async function rqLoad(quiet) {
       try {
         const rows = await api("/api/admin/requests");
         document.getElementById("rqBody").innerHTML = rows.length
-          ? rows.map(r => `<tr><td>${esc(r.username)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${esc(r.time)}</td>
-              <td><div class="actions">
-                <button class="btn small" data-rq="approve" data-id="${q(r.username)}">GIVE TEMP PASSWORD</button>
-                <button class="btn small del" data-rq="dismiss" data-id="${q(r.username)}">DISMISS</button>
-              </div></td></tr>`).join("")
-          : '<tr><td colspan="5" style="color:var(--muted)">No requests.</td></tr>';
-        document.getElementById("rqTab").textContent = "🔑 Reset" + (rows.length ? " (" + rows.length + ")" : "");
-      } catch (e) { if (!quiet) toast(e.message.toUpperCase(), false); }
-    }
-
-    function showBox(id, line, secret, tail) {
-      document.getElementById(id).innerHTML =
-        '<div class="result"><div>' + line + '</div><div style="font-family:var(--pixel);font-size:15px;color:var(--yellow);margin:10px 0">' +
-        esc(secret) + '</div><div class="note">' + tail + '</div></div>';
-    }
-
-    async function makeRecovery() {
-      try {
-        const r = await api("/api/admin/recovery-code", "POST", { password: document.getElementById("rcPass").value });
-        document.getElementById("rcPass").value = "";
-        showBox("rcResult", "Your recovery code (shown only now). Write it down and keep it safe:", r.code,
-          "Any older code stops working. Use it on the login page: Admin tab, Forgot password.");
-      } catch (e) { toast(e.message.toUpperCase(), false); }
+          ? rows.map(r =>
+              "<tr><td><b>" + esc(r.username) + "</b></td><td>" + esc(r.name) + '</td><td><span class="badge">' + esc(r.role) + "</span></td><td>" + esc(r.time) + "</td>" +
+              '<td><div class="actions">' +
+                '<button class="btn small" data-rq="approve" data-id="' + q(r.username) + '">Give temp password</button>' +
+                '<button class="btn small ghost" data-rq="dismiss" data-id="' + q(r.username) + '">Dismiss</button>' +
+              "</div></td></tr>").join("")
+          : '<tr><td colspan="5"><div class="empty">' + icon("check-circle") + "<b>No pending requests</b><small>Everything is up to date.</small></div></td></tr>";
+        document.getElementById("rqTab").innerHTML = '<svg class="ico"><use href="#i-key"/></svg> Passwords' +
+          (rows.length ? ' <span class="badge red">' + rows.length + "</span>" : "");
+      } catch (e) { if (!quiet) toast(e.message, false); }
     }
 
     document.addEventListener("click", async e => {
@@ -459,41 +737,159 @@
       const user = b.dataset.id;
       try {
         if (b.dataset.rq === "approve") {
-          if (!confirm("Give " + user + " a temporary password?")) return;
+          const ok = await uiConfirm("Give <b>" + esc(user) + "</b> a temporary password? They must choose a new password at their next login.", {
+            title: "Create temporary password", ok: "Create password"
+          });
+          if (!ok) return;
           const r = await api("/api/admin/requests/approve", "POST", { username: user });
-          showBox("rqResult", "Temporary password for <b>" + esc(r.username) + "</b>:", r.temp_password,
-            "Tell it to them in person. It is shown only now, and they must choose their own password at login.");
+          showSecret({
+            title: "Temporary password",
+            intro: "Share this with <b>" + esc(r.username) + "</b> in person. It is shown only once.",
+            secret: r.temp_password,
+            tail: "They must choose their own password at login."
+          });
         } else {
           await api("/api/admin/requests/dismiss", "POST", { username: user });
+          toast("Request dismissed");
         }
         rqLoad();
-      } catch (err) { toast(err.message.toUpperCase(), false); }
+      } catch (err) { toast(err.message, false); }
     });
-    setTimeout(() => rqLoad(true), 1200);
 
-    async function changePw() {
+    /* ================================================== bulk reset */
+    let BULK_CSV = "", BULK_TEXT = "";
+
+    async function bulkReset(btn) {
+      const scope = document.getElementById("bulkScope").value;
+      const mode = document.getElementById("bulkMode").value;
+      const who = { all: "all students and teachers", students: "all students", teachers: "all teachers" }[scope];
+      const how = mode === "random" ? "a new one-time temporary password" : "their username / roll number";
+      const ok = await uiConfirm(
+        "This resets " + who + " to " + how + ". Every affected account must choose a new password at its next login. This cannot be undone.",
+        { title: "Reset all passwords?", ok: "Yes, reset passwords", danger: true }
+      );
+      if (!ok) return;
+
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Resetting...'; }
       try {
-        await api("/api/password", "POST", { old: document.getElementById("oldp").value, new: document.getElementById("newp").value });
-        toast("PASSWORD CHANGED");
-        clear("oldp", "newp");
-      } catch (e) { toast(e.message.toUpperCase(), false); }
+        const r = await api("/api/admin/reset-all", "POST", { scope, mode });
+        renderBulkResult(r);
+        toast(r.count + " password" + (r.count === 1 ? "" : "s") + " reset");
+        rqLoad(true);
+      } catch (e) { toast(e.message, false); }
+      finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="ico"><use href="#i-refresh"/></svg> Reset passwords'; }
+      }
     }
 
+    function csvCell(v) {
+      return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    }
+
+    function renderBulkResult(r) {
+      const box = document.getElementById("bulkOut");
+      if (!r.count) {
+        box.innerHTML = '<div class="empty">' + icon("users") + "<b>No accounts in this group</b><small>Nothing was changed.</small></div>";
+        return;
+      }
+      BULK_TEXT = r.users.map(u => u.username + "  —  " + u.temp_password).join("\n");
+      BULK_CSV = "username,name,role,temporary_password\n" +
+        r.users.map(u => [u.username, u.name, u.role, u.temp_password].map(csvCell).join(",")).join("\n");
+
+      const rows = r.users.map(u =>
+        "<tr><td><b>" + esc(u.username) + "</b></td><td>" + esc(u.name) + '</td><td><span class="badge">' + esc(u.role) + "</span></td>" +
+        '<td><span class="secret-code">' + esc(u.temp_password) + "</span></td></tr>").join("");
+
+      box.innerHTML =
+        '<div class="modal-note">' + icon("alert") +
+          "<span><b>" + r.count + " account" + (r.count === 1 ? "" : "s") + " reset.</b> These passwords are shown only now — copy or download them before leaving this page.</span></div>" +
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 10px">' +
+          '<span class="box-sub">' + (r.mode === "random" ? "One-time temporary passwords" : "Passwords reset to username / roll no") + "</span>" +
+          '<div class="actions">' +
+            '<button class="btn small ghost" type="button" onclick="copyText(BULK_TEXT)">' + icon("copy") + " Copy all</button>" +
+            '<button class="btn small ghost" type="button" onclick="downloadBulk()">' + icon("download") + " Download CSV</button>" +
+          "</div></div>" +
+        '<div class="secret-list"><table><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Temporary password</th></tr></thead><tbody>' +
+        rows + "</tbody></table></div>" +
+        '<p class="bulk-hint">Each person must set their own password the next time they sign in.</p>';
+    }
+
+    function downloadBulk() {
+      if (!BULK_CSV) return;
+      const blob = new Blob([BULK_CSV], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "campusdesk-passwords-" + todayISO() + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    /* ================================================== recovery code */
+    async function makeRecovery() {
+      try {
+        const r = await api("/api/admin/recovery-code", "POST", { password: document.getElementById("rcPass").value });
+        document.getElementById("rcPass").value = "";
+        document.getElementById("rcResult").innerHTML =
+          '<div class="result"><b>Your new recovery code</b><span class="secret">' + esc(r.code) + "</span>" +
+          '<button class="btn small subtle" onclick="copyText(\'' + esc(r.code) + '\')">' + icon("copy") + " Copy code</button>" +
+          '<p class="hint" style="margin:10px 0 0">Any older code stops working. Keep this somewhere safe, away from this computer.</p></div>';
+        toast("Recovery code created");
+      } catch (e) { toast(e.message, false); }
+    }
+
+    /* ================================================== account */
+    async function changePw() {
+      try {
+        await api("/api/password", "POST", {
+          old: document.getElementById("oldp").value,
+          new: document.getElementById("newp").value
+        });
+        toast("Password updated");
+        clear("oldp", "newp");
+      } catch (e) { toast(e.message, false); }
+    }
+
+    /* ================================================== row actions */
     const acts = {
       view: id => view(id),
-      reset: id => confirm("Reset the password of " + id + " back to " + id + "?") &&
-        run(() => api("/api/admin/reset", "POST", { username: id }), "PASSWORD RESET"),
-      delStu: id => confirm("Delete student " + id + " with all attendance and marks?") &&
-        run(() => api("/api/admin/students/" + encodeURIComponent(id), "DELETE"), "STUDENT DELETED"),
-      delTea: id => confirm("Delete teacher " + id + "?") &&
-        run(() => api("/api/admin/teachers/" + encodeURIComponent(id), "DELETE"), "TEACHER DELETED"),
-      delSub: id => confirm("Delete subject " + id + " with all its attendance and marks?") &&
-        run(() => api("/api/admin/subjects/" + encodeURIComponent(id), "DELETE"), "SUBJECT DELETED")
+      reset: async id => {
+        if (!await uiConfirm("Reset the password of <b>" + esc(id) + "</b> back to their username? They will be asked to choose a new password at login.", {
+          title: "Reset password", ok: "Reset password"
+        })) return;
+        try { await api("/api/admin/reset", "POST", { username: id }); toast("Password reset"); }
+        catch (e) { toast(e.message, false); }
+      },
+      delStu: async id => {
+        if (!await uiConfirm("Delete student <b>" + esc(id) + "</b> with all their attendance and marks? This cannot be undone.", {
+          title: "Delete student", ok: "Delete student", danger: true
+        })) return;
+        try { await api("/api/admin/students/" + encodeURIComponent(id), "DELETE"); toast("Student deleted"); await loadAll(); }
+        catch (e) { toast(e.message, false); }
+      },
+      delTea: async id => {
+        if (!await uiConfirm("Delete teacher <b>" + esc(id) + "</b>? Their account will stop working.", {
+          title: "Delete teacher", ok: "Delete teacher", danger: true
+        })) return;
+        try { await api("/api/admin/teachers/" + encodeURIComponent(id), "DELETE"); toast("Teacher deleted"); await loadAll(); }
+        catch (e) { toast(e.message, false); }
+      },
+      delSub: async id => {
+        if (!await uiConfirm("Delete subject <b>" + esc(id) + "</b> with all its attendance and marks? This cannot be undone.", {
+          title: "Delete subject", ok: "Delete subject", danger: true
+        })) return;
+        try { await api("/api/admin/subjects/" + encodeURIComponent(id), "DELETE"); toast("Subject deleted"); await loadAll(); }
+        catch (e) { toast(e.message, false); }
+      }
     };
+
     document.addEventListener("click", e => {
       const b = e.target.closest("[data-act]");
       if (b) acts[b.dataset.act](b.dataset.id);
     });
+
+    function fmt(v) { return Number.isInteger(v) ? v : +Number(v).toFixed(2); }
   </script>
 </body>
 </html>
