@@ -31,6 +31,65 @@ account required. Clone it, install one dependency and open it.
 
 ---
 
+## 📸 A look inside
+
+<p align="center">
+  <img src="docs/screens/01-login.jpg" alt="CampusDesk sign-in page with student, teacher and admin tabs, a live attendance preview and password recovery" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/screens/03-student.jpg" alt="Student dashboard with attendance ring, subject cards and calculator" width="100%"><br>
+      <sub><b>Student</b> — the answer to “where do I stand?” in one screen.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/screens/04-teacher.jpg" alt="Teacher workspace with attendance marking and risk counts" width="100%"><br>
+      <sub><b>Teacher</b> — mark a whole class present in two clicks.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/screens/05-admin.jpg" alt="Admin console with college KPIs and attendance charts" width="100%"><br>
+      <sub><b>Admin</b> — the entire college, without a spreadsheet.</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="66%" valign="top">
+      <img src="docs/screens/06-bulk-reset.jpg" alt="Admin bulk password reset panel with scope and password mode" width="100%"><br>
+      <sub><b>Reset every password in one action</b> — choose the scope, generate one-time passwords, copy or export the list.</sub>
+    </td>
+    <td width="34%" valign="top">
+      <img src="docs/screens/02-login-mobile.jpg" alt="CampusDesk sign-in on a phone" width="100%"><br>
+      <sub><b>Responsive by default</b> — the same calm layout on a phone.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Every image above is a real capture of this code base — not a mockup.</sub>
+
+---
+
+## 🗺️ Contents
+
+- [A look inside](#-a-look-inside)
+- [What makes it feel different](#-what-makes-it-feel-different)
+- [Three portals, one source of truth](#-three-portals-one-source-of-truth)
+- [Quick start](#-quick-start)
+- [First sign-in](#-first-sign-in)
+- [Architecture](#-architecture)
+- [Security](#-security-without-the-theatre)
+- [Reset all passwords](#-reset-all-passwords-the-feature-principals-ask-for)
+- [Stack](#️-stack)
+- [Project structure](#️-project-structure)
+- [Configuration](#️-configuration)
+- [Verification](#-verification)
+- [Running it properly](#-running-it-properly)
+- [Troubleshooting](#-troubleshooting)
+
+---
+
 ## ✨ What makes it feel different
 
 | | |
@@ -40,6 +99,10 @@ account required. Clone it, install one dependency and open it.
 | **Made for real college work** | The 75% rule, safe skips, classes needed to recover, mid marks, internals, semester totals, merit ranks and tied marks are built in — not bolted on. |
 | **Safe by default** | Hashed passwords, server-side role checks, login lockout, forced first-login password change, one-time admin recovery codes and bulk resets that never touch the admin account. |
 | **Small enough to understand** | Four pages, three CSS/JS files, one Flask app and a local JSON database. A student can read the whole thing. |
+
+<p align="center">
+  <b>3</b> portals · <b>28</b> API routes · <b>61</b> automated checks · <b>4</b> HTML pages · <b>0</b> build steps · <b>1</b> JSON data file
+</p>
 
 ---
 
@@ -322,4 +385,10 @@ project — not a template.
 <p align="center">
   <br>
   <b>CampusDesk</b> · Built for a simpler college day.
+  <br><br>
+  If this project helped you, a ⭐ on GitHub means a lot.
+  <br><br>
+  <a href="https://github.com/mohit20678/student-dashboard">
+    <img alt="Open the repository" src="https://img.shields.io/badge/View%20the%20source-mohit20678%2Fstudent--dashboard-6366f1?style=for-the-badge&logo=github&logoColor=white">
+  </a>
 </p>
