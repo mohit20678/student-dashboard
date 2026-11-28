@@ -10,12 +10,11 @@
 </p>
 
 <p align="center">
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Flask 3.1.3" src="https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white">
   <img alt="61 tests passing" src="https://img.shields.io/badge/tests-61%20passing-10b981?style=flat-square&logo=checkmarx&logoColor=white">
   <img alt="Light and dark themes" src="https://img.shields.io/badge/theme-light%20%2B%20dark-6366f1?style=flat-square&logo=css3&logoColor=white">
   <img alt="Offline SVG charts" src="https://img.shields.io/badge/charts-local%20SVG-0ea5e9?style=flat-square">
-  <img alt="Streamlit edition" src="https://img.shields.io/badge/Streamlit-edition-FE4B56?style=flat-square&logo=streamlit&logoColor=white">
   <img alt="No build step" src="https://img.shields.io/badge/frontend-no%20build%20step-6366f1?style=flat-square">
   <img alt="Responsive" src="https://img.shields.io/badge/responsive-mobile%20to%20desktop-0ea5e9?style=flat-square">
 </p>
@@ -87,7 +86,6 @@ account required. Clone it, install one dependency and open it.
 - [Project structure](#️-project-structure)
 - [Configuration](#️-configuration)
 - [Verification](#-verification)
-- [Streamlit live version](#-streamlit-live-version)
 - [Deploy on Render (free)](#-deploy-on-render-free)
 - [Running it properly](#-running-it-properly)
 - [Troubleshooting](#-troubleshooting)
@@ -145,7 +143,7 @@ account required. Clone it, install one dependency and open it.
 
 ## 🚀 Quick start
 
-**Requirement:** Python 3.11 or newer (Streamlit needs 3.11+).
+**Requirement:** Python 3.10 or newer.
 
 ### Option A — one click on Windows
 
@@ -177,16 +175,6 @@ Open **http://127.0.0.1:5000**.
 
 The workspace already includes `.vscode/launch.json` and recommends the Python extension.
 
-### Option D — the Streamlit version locally
-
-```bash
-pip install -r requirements.txt
-streamlit run streamlit_app.py
-```
-
-Open **http://localhost:8501**. It uses the committed `demo-data.json`, so no private data
-is needed. Anything you change there lasts only for your browser session.
-
 ---
 
 ## 🔑 First sign-in
@@ -203,7 +191,7 @@ passwords you already have — nothing is reset by running the app.
 > **Keep a recovery code.** Sign in as admin → **Passwords** → **Generate new code** and store it
 > somewhere safe. It is the only way back in if the admin password is lost.
 
-**On the Streamlit demo and the free Render demo**, the sample campus is loaded automatically:
+**On the free Render demo**, the sample campus is loaded automatically:
 
 | Role | Username | Password |
 |---|---|---|
@@ -305,7 +293,6 @@ Admin accounts are deliberately excluded. The admin changes their own password f
 |---|---|---|
 | Backend | **Flask 3.1** | One small dependency, easy to read and deploy |
 | Frontend | **Vanilla HTML / CSS / JS** | No build step; opens instantly in any browser |
-| Cloud edition | **Streamlit 1.67** | A second, native Streamlit UI of the same project for one-click cloud hosting |
 | Charts | **Local SVG renderer (`viz.js`)** | Animated, themable charts with no CDN and no build step |
 | Type | **Inter** | One family, every weight, excellent at small sizes |
 | Icons | **Hand-written SVG sprite** | Sharp at any size, no icon-font download |
@@ -320,10 +307,6 @@ Admin accounts are deliberately excluded. The admin changes their own password f
 ```text
 student-dashboard/
 ├─ app.py                  # Flask app, API, attendance maths, security
-├─ streamlit_app.py        # Streamlit entry point: login and portal routing
-├─ streamlit_portals.py    # Student, teacher and admin pages in Streamlit
-├─ streamlit_style.py      # Shared Streamlit theme helpers
-├─ .streamlit/config.toml  # Streamlit Cloud dark theme
 ├─ static/
 │  ├─ login.html           # Split hero login + forgot password
 │  ├─ student.html         # Student dashboard
@@ -380,32 +363,6 @@ python check_project.py   # data, routes and feature sanity check
 `test_api.py` builds a **temporary database**, so your real `data.json` is never modified.
 The checks cover login, lockout, forced password change, role guards, attendance, marks,
 analysis, password requests, recovery codes and the bulk reset flow.
-
----
-
-## 🧊 Streamlit live version
-
-Want the public link to be a **Streamlit** app? The repo also contains a complete Streamlit rebuild
-in `streamlit_app.py`. It uses the same data structure and college rules, but the interface is made
-of native Streamlit widgets — so it looks different from the Flask pages above. The Flask code is
-left completely intact.
-
-1. Push this repo to GitHub (already done).
-2. Go to **https://share.streamlit.io** and sign in with GitHub.
-3. Choose **New app** → repository `mohit20678/student-dashboard` → branch `main` → main file
-   `streamlit_app.py`. Open **Advanced settings** and keep **Python 3.12** (the default), then
-   click **Deploy**. Python cannot be changed later without deleting the app.
-4. Wait for the build, then share the `…streamlit.app` URL it gives you.
-
-Use the [demo accounts above](#-first-sign-in): `admin` / `admin123`, `22CS001` / `22CS001`,
-`ravi` / `ravi`.
-
-- The Streamlit app reads **only** `demo-data.json`, so your private `data.json` is never uploaded.
-- Edits live in the visitor's session and disappear when the tab is closed. Connect a real database
-  later if you need shared, permanent data.
-- Streamlit Cloud sleeps inactive apps; the first open may take a few seconds.
-- `DEMO_ADMIN_PASSWORD = "admin123"` in `streamlit_app.py` is for the demo. Change it before using
-  the app with real data.
 
 ---
 
