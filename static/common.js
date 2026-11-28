@@ -1,3 +1,21 @@
+/* ---------- light / dark theme ---------- */
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = "dark";
+const IS_DARK = document.documentElement.dataset.theme === "dark";
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+document.addEventListener("DOMContentLoaded", () => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "theme-toggle";
+  b.title = b.ariaLabel = "Switch light / dark theme";
+  const svg = (c, d) => '<svg class="' + c + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
+  b.innerHTML = svg("moon", '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>') +
+    svg("sun", '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+  b.onclick = () => {
+    try { localStorage.setItem("cd-theme", IS_DARK ? "light" : "dark"); } catch (e) {}
+    location.reload();
+  };
+  document.body.appendChild(b);
+});
+
 /* =========================================================
    CampusDesk - shared helpers used by every page
    ========================================================= */
@@ -217,9 +235,9 @@ const CHART_COLORS = {
   green: "#10b981",
   yellow: "#f59e0b",
   red: "#ef4444",
-  none: "#cbd5e1",
-  grid: "rgba(15, 23, 42, 0.06)",
-  text: "#7c8aa3"
+  none: IS_DARK ? "#3a4767" : "#cbd5e1",
+  grid: IS_DARK ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.06)",
+  text: IS_DARK ? "#93a0be" : "#7c8aa3"
 };
 
 function initChartDefaults() {
@@ -232,7 +250,7 @@ function initChartDefaults() {
   Chart.defaults.plugins.legend.labels.boxWidth = 9;
   Chart.defaults.plugins.legend.labels.boxHeight = 9;
   Chart.defaults.plugins.legend.labels.usePointStyle = true;
-  Chart.defaults.plugins.tooltip.backgroundColor = "#0f172a";
+  Chart.defaults.plugins.tooltip.backgroundColor = IS_DARK ? "#2a3453" : "#0f172a";
   Chart.defaults.plugins.tooltip.padding = 10;
   Chart.defaults.plugins.tooltip.cornerRadius = 8;
   Chart.defaults.plugins.tooltip.titleFont = { size: 11.5, weight: "600" };

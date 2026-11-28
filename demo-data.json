@@ -1,0 +1,943 @@
+{
+  "users": [
+    {
+      "username": "admin",
+      "role": "admin",
+      "name": "Administrator"
+    },
+    {
+      "username": "ravi",
+      "role": "teacher",
+      "name": "Ravi Kumar"
+    },
+    {
+      "username": "sharma",
+      "role": "teacher",
+      "name": "anita sharma"
+    },
+    {
+      "username": "kiran",
+      "role": "teacher",
+      "name": "Kiran rao"
+    },
+    {
+      "username": "22CS001",
+      "role": "student",
+      "name": "Arjun Reddy"
+    },
+    {
+      "username": "22CS002",
+      "role": "student",
+      "name": "Priya Sharma"
+    },
+    {
+      "username": "22CS003",
+      "role": "student",
+      "name": "Rahul Verma"
+    },
+    {
+      "username": "22CS004",
+      "role": "student",
+      "name": "Sneha Rao"
+    },
+    {
+      "username": "22CS005",
+      "role": "student",
+      "name": "Kiran Kumar"
+    }
+  ],
+  "students": [
+    {
+      "roll": "22CS001",
+      "name": "Arjun Reddy",
+      "klass": "CSE-3-A"
+    },
+    {
+      "roll": "22CS002",
+      "name": "Priya Sharma",
+      "klass": "CSE-3-A"
+    },
+    {
+      "roll": "22CS003",
+      "name": "Rahul Verma",
+      "klass": "CSE-3-A"
+    },
+    {
+      "roll": "22CS004",
+      "name": "Sneha Rao",
+      "klass": "CSE-3-A"
+    },
+    {
+      "roll": "22CS005",
+      "name": "Kiran Kumar",
+      "klass": "CSE-3-A"
+    }
+  ],
+  "subjects": [
+    {
+      "code": "CS101",
+      "name": "Python Programming",
+      "klass": "CSE-3-A",
+      "teacher": "ravi"
+    },
+    {
+      "code": "CS102",
+      "name": "Database Management",
+      "klass": "CSE-3-A",
+      "teacher": "sharma"
+    },
+    {
+      "code": "CS103",
+      "name": "Mathematics",
+      "klass": "CSE-3-A",
+      "teacher": "kiran"
+    }
+  ],
+  "attendance": [
+    {
+      "date": "2026-10-01",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-02",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-05",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-06",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-07",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-08",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-09",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-12",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-13",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-14",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-15",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-16",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-19",
+      "subject": "CS101",
+      "status": {
+        "22CS001": false,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-20",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-21",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": false,
+        "22CS003": false,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-22",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": false,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-23",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-26",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": false,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-27",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-28",
+      "subject": "CS101",
+      "status": {
+        "22CS001": true,
+        "22CS002": false,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-01",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-02",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-05",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": false,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-06",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": false,
+        "22CS003": false,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-07",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-08",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-09",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": false,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-12",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-13",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-14",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-15",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-16",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-19",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-20",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": false,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-21",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-22",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-23",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": false,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-26",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-27",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-28",
+      "subject": "CS102",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-01",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-02",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-05",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": false,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-06",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-07",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-08",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-09",
+      "subject": "CS103",
+      "status": {
+        "22CS001": false,
+        "22CS002": false,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-12",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": false,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-13",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-14",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-15",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-16",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-19",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": false,
+        "22CS003": false,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-20",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-21",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-22",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": false,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-23",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-26",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-27",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": true,
+        "22CS004": true,
+        "22CS005": true
+      },
+      "sample": true
+    },
+    {
+      "date": "2026-10-28",
+      "subject": "CS103",
+      "status": {
+        "22CS001": true,
+        "22CS002": true,
+        "22CS003": false,
+        "22CS004": false,
+        "22CS005": false
+      },
+      "sample": true
+    }
+  ],
+  "marks": {
+    "CS101|22CS001": {
+      "mid1": 27,
+      "mid2": 24,
+      "internal": 10,
+      "test": 10,
+      "sem": 58
+    },
+    "CS101|22CS002": {
+      "mid1": 24,
+      "mid2": 26,
+      "internal": 9,
+      "test": 8,
+      "sem": 62
+    },
+    "CS101|22CS003": {
+      "mid1": 24,
+      "mid2": 26,
+      "internal": 8,
+      "test": 7,
+      "sem": 54
+    },
+    "CS101|22CS004": {
+      "mid1": 18,
+      "mid2": 18,
+      "internal": 5,
+      "test": 6,
+      "sem": 36
+    },
+    "CS101|22CS005": {
+      "mid1": 15,
+      "mid2": 17,
+      "internal": 6,
+      "test": 5,
+      "sem": 37
+    },
+    "CS102|22CS001": {
+      "mid1": 27,
+      "mid2": 26,
+      "internal": 9,
+      "test": 10,
+      "sem": 68
+    },
+    "CS102|22CS002": {
+      "mid1": 24,
+      "mid2": 27,
+      "internal": 9,
+      "test": 9,
+      "sem": 61
+    },
+    "CS102|22CS003": {
+      "mid1": 24,
+      "mid2": 24,
+      "internal": 7,
+      "test": 7,
+      "sem": 54
+    },
+    "CS102|22CS004": {
+      "mid1": 18,
+      "mid2": 16,
+      "internal": 5,
+      "test": 7,
+      "sem": 47
+    },
+    "CS102|22CS005": {
+      "mid1": 15,
+      "mid2": 16,
+      "internal": 4,
+      "test": 6,
+      "sem": 34
+    },
+    "CS103|22CS001": {
+      "mid1": 27,
+      "mid2": 24,
+      "internal": 8,
+      "test": 10,
+      "sem": 62
+    },
+    "CS103|22CS002": {
+      "mid1": 24,
+      "mid2": 27,
+      "internal": 8,
+      "test": 9,
+      "sem": 61
+    },
+    "CS103|22CS003": {
+      "mid1": 24,
+      "mid2": 27,
+      "internal": 7,
+      "test": 8,
+      "sem": 52
+    },
+    "CS103|22CS004": {
+      "mid1": 18,
+      "mid2": 21,
+      "internal": 7,
+      "test": 5,
+      "sem": 42
+    },
+    "CS103|22CS005": {
+      "mid1": 15,
+      "mid2": 18,
+      "internal": 4,
+      "test": 5,
+      "sem": 32
+    }
+  },
+  "sample_marks": [
+    "CS101|22CS001",
+    "CS101|22CS002",
+    "CS101|22CS003",
+    "CS101|22CS004",
+    "CS101|22CS005",
+    "CS102|22CS001",
+    "CS102|22CS002",
+    "CS102|22CS003",
+    "CS102|22CS004",
+    "CS102|22CS005",
+    "CS103|22CS001",
+    "CS103|22CS002",
+    "CS103|22CS003",
+    "CS103|22CS004",
+    "CS103|22CS005"
+  ],
+  "reset_requests": []
+}

@@ -1,0 +1,23 @@
+# Render Blueprint: create the live CampusDesk service from GitHub in one click.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: campusdesk
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: HTTPS_ONLY
+        value: "1"
+      # A fresh Render instance has no data.json. This fills it with the
+      # sample campus so the demo is usable immediately. Never use with real data.
+      - key: SEED_DEMO
+        value: "1"
+      - key: DEMO_ADMIN_PASSWORD
+        value: "admin123"

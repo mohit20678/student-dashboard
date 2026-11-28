@@ -13,7 +13,8 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Flask 3.1.3" src="https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white">
   <img alt="61 tests passing" src="https://img.shields.io/badge/tests-61%20passing-10b981?style=flat-square&logo=checkmarx&logoColor=white">
-  <img alt="Chart.js 4" src="https://img.shields.io/badge/Chart.js-4.4.1-FF6384?style=flat-square&logo=chartdotjs&logoColor=white">
+  <img alt="Light and dark themes" src="https://img.shields.io/badge/theme-light%20%2B%20dark-6366f1?style=flat-square&logo=css3&logoColor=white">
+  <img alt="Offline SVG charts" src="https://img.shields.io/badge/charts-local%20SVG-0ea5e9?style=flat-square">
   <img alt="No build step" src="https://img.shields.io/badge/frontend-no%20build%20step-6366f1?style=flat-square">
   <img alt="Responsive" src="https://img.shields.io/badge/responsive-mobile%20to%20desktop-0ea5e9?style=flat-square">
 </p>
@@ -85,6 +86,7 @@ account required. Clone it, install one dependency and open it.
 - [Project structure](#️-project-structure)
 - [Configuration](#️-configuration)
 - [Verification](#-verification)
+- [Deploy on Render (free)](#-deploy-on-render-free)
 - [Running it properly](#-running-it-properly)
 - [Troubleshooting](#-troubleshooting)
 
@@ -94,14 +96,15 @@ account required. Clone it, install one dependency and open it.
 
 | | |
 |---|---|
-| **Calm by design** | One typeface (Inter), one indigo accent and soft cards. No neon, no clutter, no dashboard noise. |
+| **Calm by design** | One typeface (Inter), one indigo accent and soft cards. Dark by default, with a light-mode toggle in the corner. No neon, no clutter, no dashboard noise. |
 | **Motion with manners** | Page-load stagger, scroll reveals, animated counters and charts — all 200–1100 ms and all disabled automatically for `prefers-reduced-motion`. |
+| **Works without the internet** | Charts are hand-drawn SVG from a local file, not a CDN. Only the Inter web font needs a connection. |
 | **Made for real college work** | The 75% rule, safe skips, classes needed to recover, mid marks, internals, semester totals, merit ranks and tied marks are built in — not bolted on. |
 | **Safe by default** | Hashed passwords, server-side role checks, login lockout, forced first-login password change, one-time admin recovery codes and bulk resets that never touch the admin account. |
-| **Small enough to understand** | Four pages, three CSS/JS files, one Flask app and a local JSON database. A student can read the whole thing. |
+| **Small enough to understand** | Four HTML pages, a few plain CSS/JS files, one Flask app and a local JSON database. A student can read the whole thing. |
 
 <p align="center">
-  <b>3</b> portals · <b>28</b> API routes · <b>61</b> automated checks · <b>4</b> HTML pages · <b>0</b> build steps · <b>1</b> JSON data file
+  <b>3</b> portals · <b>29</b> API routes · <b>61</b> automated checks · <b>4</b> HTML pages · <b>0</b> build steps · <b>1</b> JSON data file
 </p>
 
 ---
@@ -186,6 +189,17 @@ passwords you already have — nothing is reset by running the app.
 
 > **Keep a recovery code.** Sign in as admin → **Passwords** → **Generate new code** and store it
 > somewhere safe. It is the only way back in if the admin password is lost.
+
+**On the free Render demo** (see [Deploy on Render](#-deploy-on-render-free)), the sample campus is
+loaded automatically:
+
+| Role | Username | Password |
+|---|---|---|
+| Student | `22CS001` | `22CS001` |
+| Teacher | `ravi` | `ravi` |
+| Admin | `admin` | `admin123` |
+
+Those demo passwords are public on purpose. Do not enable `SEED_DEMO` for real student data.
 
 ---
 
@@ -279,7 +293,7 @@ Admin accounts are deliberately excluded. The admin changes their own password f
 |---|---|---|
 | Backend | **Flask 3.1** | One small dependency, easy to read and deploy |
 | Frontend | **Vanilla HTML / CSS / JS** | No build step; opens instantly in any browser |
-| Charts | **Chart.js 4.4** | Smooth, responsive charts with native canvas performance |
+| Charts | **Local SVG renderer (`viz.js`)** | Animated, themable charts with no CDN and no build step |
 | Type | **Inter** | One family, every weight, excellent at small sizes |
 | Icons | **Hand-written SVG sprite** | Sharp at any size, no icon-font download |
 | Data | **Local JSON** | Zero setup for a college project; easy to back up |
@@ -300,12 +314,17 @@ student-dashboard/
 │  ├─ admin.html           # Admin console and bulk password reset
 │  ├─ style.css            # Design system, motion, responsive rules
 │  ├─ theme3d.css          # Page-specific layout styles
-│  └─ common.js            # Icons, modals, toasts, charts, shared helpers
+│  ├─ dark.css             # Dark theme tokens and toggler
+│  ├─ common.js            # Icons, modals, toasts, shared helpers
+│  └─ viz.js               # Local SVG chart renderer
 ├─ docs/
-│  └─ banner.svg           # README artwork
+│  ├─ banner.svg           # README hero artwork
+│  └─ screens/             # Real screenshots used in this README
 ├─ .vscode/
 │  ├─ launch.json          # Press F5 to run
 │  └─ extensions.json      # Recommended Python extension
+├─ demo-data.json          # Seed for the free public demo (no real passwords)
+├─ render.yaml             # One-click Render deployment blueprint
 ├─ test_api.py             # 61 API and security checks
 ├─ check_project.py        # Data and feature sanity check
 ├─ start.bat               # One-click Windows launcher
@@ -327,7 +346,10 @@ Open `app.py` to change the college rules:
 | `MAX_TRIES` | `5` | Wrong passwords before lockout |
 | `LOCK_SECS` | `300` | Lockout duration in seconds |
 | `HTTPS_ONLY` | unset | Set to `1` behind HTTPS to mark cookies `Secure` |
-| `PORT` | `5000` | Change at the bottom of `app.py` |
+| `PORT` | `5000` | Hosting platforms inject this; the app binds to it automatically |
+| `SECRET_KEY` | unset | Session signing key. Set it on a host so logins survive restarts |
+| `SEED_DEMO` | unset | Set to `1` to fill a brand-new database with the sample campus |
+| `DEMO_ADMIN_PASSWORD` | `admin123` | Admin password used **only** when `SEED_DEMO=1` |
 
 ---
 
@@ -344,22 +366,48 @@ analysis, password requests, recovery codes and the bulk reset flow.
 
 ---
 
+## 🚀 Deploy on Render (free)
+
+[Render](https://render.com) gives a web service a public HTTPS URL like
+`https://campusdesk.onrender.com` and redeploys it whenever you push to GitHub. No credit card is
+needed for the Free plan.
+
+1. Create a Render account and connect your GitHub account.
+2. In the dashboard choose **New → Blueprint**, pick `mohit20678/student-dashboard`, then **Apply**.
+   The committed `render.yaml` already sets the build command, start command, health check and the
+   demo environment variables.
+   - Manual route instead: **New → Web Service**, runtime **Python**, build command
+     `pip install -r requirements.txt`, start command `gunicorn app:app --bind 0.0.0.0:$PORT`, plan **Free**.
+3. Wait for the first deploy (2–3 minutes) and open the `onrender.com` URL Render gives you.
+4. Sign in with the [demo accounts above](#-first-sign-in). The sample campus loads automatically.
+
+**Know the free-plan limits before you present it:**
+
+- The service sleeps after 15 minutes with no traffic. The first visitor after that waits about a
+  minute while it wakes — that is normal, not a broken site.
+- The filesystem is temporary. Marks or attendance you add on the live demo disappear after a
+  restart or redeploy; the sample data comes back. For permanent data, attach a paid persistent disk
+  or move `data.json` to a real database.
+- `SEED_DEMO=1` and `DEMO_ADMIN_PASSWORD=admin123` are demo-only. Before using real student data,
+  remove both variables and change the admin password.
+- Every push to `main` rebuilds the live site automatically.
+
+---
+
 ## 🌐 Running it properly
 
-`python app.py` is Flask's development server. For a demo room or a small real deployment,
-use a production WSGI server:
+`python app.py` is Flask's development server. For a server you control, use a production WSGI
+server:
 
 ```bash
-pip install waitress
-waitress-serve --port=8000 app:app
+pip install gunicorn
+gunicorn app:app --bind 0.0.0.0:8000
 ```
 
-- Put it behind HTTPS and set `HTTPS_ONLY=1`.
-- Keep `data.json` on persistent storage.
-- Back it up before every term. The app writes the whole file atomically enough for a single
-  college workload, but a copy is still your best friend.
-- Chart.js and Inter load from CDNs. For a fully offline demo, download both and change the
-  `<script>` / `<link>` tags in the four HTML pages.
+- Put it behind HTTPS and set `HTTPS_ONLY=1` and a strong `SECRET_KEY`.
+- Keep `data.json` on persistent storage and back it up before every term.
+- Charts are local SVG (`static/viz.js`), so they work offline. Only Inter comes from Google Fonts;
+  download it and change the `<link>` tags in the four HTML pages for a fully offline demo.
 
 ---
 
@@ -371,14 +419,17 @@ waitress-serve --port=8000 app:app
 | **`ModuleNotFoundError: flask`** | Activate the virtual environment, then `pip install -r requirements.txt`. |
 | **Admin password forgotten** | Use the saved recovery code on the login page → **Admin** → **Forgot password?** If no code exists, restore `data.json` from a backup. |
 | **Dashboard is empty** | Sign in as admin and add students, teachers and subjects first. |
-| **Charts do not appear** | Chart.js and Inter are loaded from CDNs; check the internet connection. |
+| **Charts do not appear** | Charts come from the local `static/viz.js`; hard-refresh the page and check the browser console. |
 | **Fresh clone asks for a password** | The first run prints the temporary admin password in the terminal. If you missed it, delete the new `data.json` and run again — only do this on a fresh install. |
+| **Render site takes a minute to open** | Free services sleep after 15 minutes of inactivity. The first request wakes them; keep the link open or upgrade the plan to stay awake. |
+| **Live demo forgot my changes** | Free Render has a temporary filesystem. Attendance and marks added online are lost on restart; use a persistent disk for real data. |
+| **Admin login on the demo** | `admin` / `admin123`. Change it immediately if you switch the deployment away from demo mode. |
 
 ---
 
 ## 📜 Credits
 
-Built with [Flask](https://flask.palletsprojects.com/), [Chart.js](https://www.chartjs.org/) and
+Built with [Flask](https://flask.palletsprojects.com/), hand-written SVG charts and
 [Inter](https://rsms.me/inter/). Icons are hand-drawn SVG. Designed and written as a real college
 project — not a template.
 

@@ -127,6 +127,6 @@
     <text x="926" y="354" font-size="22" font-weight="800" fill="#34d399">17</text>
   </g>
 
-  <text x="72" y="446" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="600" letter-spacing="1.8" fill="#4d5c78">FLASK 3.1 · VANILLA JS · CHART.JS 4 · NO BUILD STEP</text>
+  <text x="72" y="446" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="600" letter-spacing="1.8" fill="#4d5c78">FLASK 3.1 · VANILLA JS · LOCAL SVG CHARTS · NO BUILD STEP</text>
   <text x="1128" y="446" text-anchor="end" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="10" font-weight="600" letter-spacing="1.8" fill="#4d5c78">61 AUTOMATED TESTS PASSING</text>
 </svg>

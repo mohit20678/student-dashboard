@@ -7,9 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("cd-theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/dark.css">
+  <script src="/static/viz.js"></script>
 </head>
 <body>
   <header class="appbar">
@@ -390,7 +392,7 @@
     /* ================================================== overview */
     function centerTotal(total) {
       return {
-        id: "centerTotal",
+        id: "centerTotal", value: total, caption: "STUDENTS",
         afterDraw(chart) {
           const { ctx, chartArea } = chart;
           if (!chartArea) return;
@@ -399,10 +401,10 @@
           ctx.save();
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillStyle = "#0f172a";
+          ctx.fillStyle = cssVar("--text");
           ctx.font = '700 22px "Inter", system-ui, sans-serif';
           ctx.fillText(String(total), x, y - 3);
-          ctx.fillStyle = "#7c8aa3";
+          ctx.fillStyle = cssVar("--muted");
           ctx.font = '600 9px "Inter", system-ui, sans-serif';
           ctx.fillText("STUDENTS", x, y + 15);
           ctx.restore();
@@ -475,7 +477,7 @@
       document.getElementById("stH").style.height = Math.max(240, list.length * 30 + 56) + "px";
       mk("cStu", list.length
         ? bar(list.map(s => s.name), list.map(s => s.overall.percent), true)
-        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
+        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: [cssVar("--border")], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
 
       mk("cPie", {
         type: "doughnut",
@@ -484,7 +486,7 @@
           datasets: [{
             data: [cnt.red, cnt.yellow, cnt.green],
             backgroundColor: [COL.red, COL.yellow, COL.green],
-            borderColor: "#ffffff",
+            borderColor: cssVar("--surface"),
             borderWidth: 4,
             hoverOffset: 5
           }]
@@ -503,7 +505,7 @@
       const cNames = Object.keys(byClass).sort();
       mk("cCls", cNames.length
         ? bar(cNames, cNames.map(c => +(byClass[c].reduce((a, b) => a + b, 0) / byClass[c].length).toFixed(1)), false)
-        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
+        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: [cssVar("--border")], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
 
       const acc = {};
       OV.forEach(s => s.subjects.forEach(x => {
@@ -518,7 +520,7 @@
       });
       mk("cSub", codes.length
         ? bar(subLabels, codes.map(c => +(acc[c][0] / acc[c][1]).toFixed(1)), true)
-        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
+        : { type: "doughnut", data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: [cssVar("--border")], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "75%", plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
 
       initReveals();
     }

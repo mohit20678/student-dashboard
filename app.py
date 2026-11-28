@@ -22,11 +22,15 @@ BORDER = 80    # from LIMIT up to this = yellow (borderline), above = green
 MAX = {"mid1": 30, "mid2": 30, "internal": 10, "test": 10, "sem": 70}
 
 app = Flask(__name__, static_folder="static")
-if not os.path.exists(KEY):
-    with open(KEY, "w") as f:
-        f.write(secrets.token_hex(32))
-with open(KEY) as f:
-    app.secret_key = f.read().strip()
+if os.environ.get("SECRET_KEY"):
+    # Hosting platforms set this so sessions survive a restart or a new instance.
+    app.secret_key = os.environ["SECRET_KEY"].strip()
+else:
+    if not os.path.exists(KEY):
+        with open(KEY, "w") as f:
+            f.write(secrets.token_hex(32))
+    with open(KEY) as f:
+        app.secret_key = f.read().strip()
 
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
@@ -56,10 +60,29 @@ def _first_pw():
     return pw
 
 
+def seed_demo():
+    """Build a fresh demo database. Only called when SEED_DEMO=1 is set.
+
+    Demo passwords are intentionally easy to share: the admin password is
+    DEMO_ADMIN_PASSWORD (default admin123) and everyone else uses their username.
+    Never enable this on a deployment that holds real student data.
+    """
+    with open(os.path.join(BASE, "demo-data.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    admin_pw = os.environ.get("DEMO_ADMIN_PASSWORD", "admin123")
+    for u in d["users"]:
+        u["password"] = generate_password_hash(admin_pw if u["role"] == "admin" else u["username"])
+    return d
+
+
 def init_db():
     if not os.path.exists(DB):
-        save({"users": [], "students": [], "subjects": [], "attendance": [], "marks": {}})
+        save(seed_demo() if os.environ.get("SEED_DEMO") == "1"
+             else {"users": [], "students": [], "subjects": [], "attendance": [], "marks": {}})
     d = load()
+    if os.environ.get("SEED_DEMO") == "1" and not d.get("users"):
+        d = seed_demo()
+        save(d)
     if not any(u["role"] == "admin" for u in d["users"]):
         d["users"].append({"username": "admin", "role": "admin", "name": "Administrator", "must_change": True,
                            "password": generate_password_hash(_first_pw())})
@@ -150,6 +173,12 @@ def student_stats(d, st):
 
 
 # --------------------------------------------------------------------- pages
+@app.route("/api/health")
+def health():
+    """Small endpoint so a hosting platform can confirm the app is alive."""
+    return jsonify({"ok": True})
+
+
 @app.route("/")
 def home():
     return send_from_directory("static", "login.html")
@@ -715,7 +744,10 @@ def admin_reset_all():
 
 
 if __name__ == "__main__":
-    # open the browser only once (not again after auto-reload)
-    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
+    hosted = bool(os.environ.get("PORT"))  # hosting platforms inject PORT
+    # open the browser only on a local first run (not again after auto-reload)
+    if not hosted and os.environ.get("WERKZEUG_RUN_MAIN") != "true":
         threading.Timer(1.2, lambda: webbrowser.open("http://127.0.0.1:5000")).start()
-    app.run(debug=True, host="127.0.0.1", port=5000)
+    app.run(debug=not hosted,
+            host="0.0.0.0" if hosted else "127.0.0.1",
+            port=int(os.environ.get("PORT", 5000)))

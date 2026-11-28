@@ -7,9 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("cd-theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/dark.css">
+  <script src="/static/viz.js"></script>
 </head>
 <body>
   <header class="appbar">
@@ -245,7 +247,7 @@
         const ctx = document.getElementById("barChart");
         barChart = new Chart(ctx, {
           type: "doughnut",
-          data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] },
+          data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: [cssVar("--border")], borderWidth: 0 }] },
           options: { maintainAspectRatio: false, cutout: "72%", plugins: { legend: { display: false }, tooltip: { enabled: false } } }
         });
         return;
@@ -304,7 +306,7 @@
     }
 
     const centerText = value => ({
-      id: "centerText",
+      id: "centerText", value, caption: "ATTENDED",
       afterDraw(chart) {
         const { ctx, chartArea } = chart;
         if (!chartArea) return;
@@ -313,10 +315,10 @@
         ctx.save();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = cssVar("--text");
         ctx.font = '700 24px "Inter", system-ui, sans-serif';
         ctx.fillText(value, x, y - 4);
-        ctx.fillStyle = "#7c8aa3";
+        ctx.fillStyle = cssVar("--muted");
         ctx.font = '600 9.5px "Inter", system-ui, sans-serif';
         ctx.fillText("ATTENDED", x, y + 16);
         ctx.restore();
@@ -337,7 +339,7 @@
         legend.innerHTML = '<span class="muted">No classes recorded yet.</span>';
         pieChart = new Chart(document.getElementById("pieChart"), {
           type: "doughnut",
-          data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: ["#eef1f8"], borderWidth: 0 }] },
+          data: { labels: ["No data"], datasets: [{ data: [1], backgroundColor: [cssVar("--border")], borderWidth: 0 }] },
           options: { maintainAspectRatio: false, cutout: "72%", plugins: { legend: { display: false }, tooltip: { enabled: false }, centerText: { value: "—" } } },
           plugins: [centerText("—")]
         });
@@ -355,7 +357,7 @@
           datasets: [{
             data: [present, absent],
             backgroundColor: [COL.green, COL.red],
-            borderColor: "#ffffff",
+            borderColor: cssVar("--surface"),
             borderWidth: 4,
             hoverOffset: 5
           }]
