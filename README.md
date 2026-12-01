@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Flask 3.1.3" src="https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white">
-  <img alt="61 tests passing" src="https://img.shields.io/badge/tests-61%20passing-10b981?style=flat-square&logo=checkmarx&logoColor=white">
+  <img alt="77 tests passing" src="https://img.shields.io/badge/tests-77%20passing-10b981?style=flat-square&logo=checkmarx&logoColor=white">
   <img alt="Light and dark themes" src="https://img.shields.io/badge/theme-light%20%2B%20dark-6366f1?style=flat-square&logo=css3&logoColor=white">
   <img alt="Offline SVG charts" src="https://img.shields.io/badge/charts-local%20SVG-0ea5e9?style=flat-square">
   <img alt="No build step" src="https://img.shields.io/badge/frontend-no%20build%20step-6366f1?style=flat-square">
@@ -68,6 +68,19 @@ account required. Clone it, install one dependency and open it.
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td width="60%" valign="top">
+      <img src="docs/screens/07-notice-board.jpg" alt="Floating notice board on the student dashboard with search, filters and simplify buttons" width="100%"><br>
+      <sub><b>Notice board</b> — every campus notice in one floating window.</sub>
+    </td>
+    <td width="40%" valign="top">
+      <img src="docs/screens/08-notice-summary.jpg" alt="Simplified notice summary showing dates, deadlines and location" width="100%"><br>
+      <sub><b>Simplify</b> — only the facts, each copied from the notice.</sub>
+    </td>
+  </tr>
+</table>
+
 <sub>Every image above is a real capture of this code base — not a mockup.</sub>
 
 ---
@@ -98,13 +111,14 @@ account required. Clone it, install one dependency and open it.
 |---|---|
 | **Calm by design** | One typeface (Inter), one indigo accent and soft cards. Dark by default, with a light-mode toggle in the corner. No neon, no clutter, no dashboard noise. |
 | **Motion with manners** | Page-load stagger, scroll reveals, animated counters and charts — all 200–1100 ms and all disabled automatically for `prefers-reduced-motion`. |
-| **Works without the internet** | Charts are hand-drawn SVG from a local file, not a CDN. Only the Inter web font needs a connection. |
+| **Notice board, built in** | A floating board on the student page, class-scoped notices for teachers and full control for admin. Every notice has a `Simplify` button that extracts dates, deadlines, places and actions without inventing anything. |
+| **Works without the internet** | Charts and the notice simplifier are local files, not CDNs. Only the Inter web font needs a connection. |
 | **Made for real college work** | The 75% rule, safe skips, classes needed to recover, mid marks, internals, semester totals, merit ranks and tied marks are built in — not bolted on. |
 | **Safe by default** | Hashed passwords, server-side role checks, login lockout, forced first-login password change, one-time admin recovery codes and bulk resets that never touch the admin account. |
 | **Small enough to understand** | Four HTML pages, a few plain CSS/JS files, one Flask app and a local JSON database. A student can read the whole thing. |
 
 <p align="center">
-  <b>3</b> portals · <b>29</b> API routes · <b>61</b> automated checks · <b>4</b> HTML pages · <b>0</b> build steps · <b>1</b> JSON data file
+  <b>3</b> portals · <b>33</b> API routes · <b>77</b> automated checks · <b>4</b> HTML pages · <b>0</b> build steps · <b>1</b> JSON data file
 </p>
 
 ---
@@ -117,6 +131,7 @@ account required. Clone it, install one dependency and open it.
 - Present-vs-absent doughnut for the whole class or one subject
 - **Attendance calculator:** "If I attend the next 5 classes, what happens?"
 - Complete marks table with mid 1, mid 2, internal, class test, semester and total
+- Bell button opens the **Notice board**; `Simplify` shows dates, deadlines, place and actions in a floating window
 - Change password from the dashboard
 
 ### 🧑‍🏫 Teacher — "Let me finish this in two minutes."
@@ -125,6 +140,7 @@ account required. Clone it, install one dependency and open it.
 - Edit or re-save an existing day without creating duplicates
 - Marks entry with per-field limits and live validation
 - Merit list and marks analysis with highest, lowest, average, ranks and tied marks
+- **Notices tab:** publish, edit and delete notices for your own classes only
 - Change password
 
 ### 🛡️ Admin — "Show me everything."
@@ -134,10 +150,35 @@ account required. Clone it, install one dependency and open it.
 - Per-student detail: subject attendance chart plus every mark
 - Add / delete teachers and subjects, with safe delete rules
 - Merit list across a class or a single subject
+- **Notices tab:** publish, edit and delete any notice — for students, teachers or everyone
 - Password reset requests: approve with a one-time password or dismiss
 - **Reset all passwords** for all / students / teachers, with copy-all and CSV export
 - One-time admin recovery code
 - Change the admin password
+
+---
+
+## 📣 Notice board
+
+Notices use the same `data.json` as marks and attendance. Four role-guarded API routes serve them:
+`GET /api/notices`, `POST /api/notices`, `PUT /api/notices/<id>` and `DELETE /api/notices/<id>`.
+The server decides what each login may read and write — the search and filters in the browser are
+only for convenience.
+
+| Role | Can read | Can write |
+|---|---|---|
+| Student | Student notices for their own class, plus notices for everyone | Nothing |
+| Teacher | Teacher notices, their own posts and notices for classes they teach | Their own notices, for their own classes only |
+| Admin | Every notice | Every notice, for students, teachers or everyone |
+
+A notice stores its title, text, category, author, source, audience, class, optional key date and
+an `important` flag. The `Simplify` button runs a small rule-based reader in
+`static/notice-simplifier.js`: it copies dates, deadlines, places and required actions out of the
+notice text and says **Not mentioned** when a fact is absent. No AI, no key and no internet call.
+
+Class scoping uses the existing class value such as `CSE-3-A`. A teacher's allowed classes come
+from the subjects assigned to them. Existing databases get an empty `notices` list on the next run,
+so marks and attendance are never changed.
 
 ---
 
@@ -310,13 +351,17 @@ student-dashboard/
 ├─ static/
 │  ├─ login.html           # Split hero login + forgot password
 │  ├─ student.html         # Student dashboard
-│  ├─ teacher.html         # Attendance, marks and analysis
-│  ├─ admin.html           # Admin console and bulk password reset
+│  ├─ teacher.html         # Attendance, marks, analysis and class notices
+│  ├─ admin.html           # Admin console, notices and bulk password reset
 │  ├─ style.css            # Design system, motion, responsive rules
 │  ├─ theme3d.css          # Page-specific layout styles
 │  ├─ dark.css             # Dark theme tokens and toggler
 │  ├─ common.js            # Icons, modals, toasts, shared helpers
-│  └─ viz.js               # Local SVG chart renderer
+│  ├─ viz.js               # Local SVG chart renderer
+│  ├─ notices.js           # Notice board, editor and floating summary
+│  ├─ notice-simplifier.js # Rule-based fact extraction (no AI, no internet)
+│  ├─ notices.css          # Notice cards, chips, summary and editor styles
+│  └─ favicon.svg          # Tab icon
 ├─ docs/
 │  ├─ banner.svg           # README hero artwork
 │  └─ screens/             # Real screenshots used in this README
@@ -325,7 +370,7 @@ student-dashboard/
 │  └─ extensions.json      # Recommended Python extension
 ├─ demo-data.json          # Seed for the free public demo (no real passwords)
 ├─ render.yaml             # One-click Render deployment blueprint
-├─ test_api.py             # 61 API and security checks
+├─ test_api.py             # 77 API and security checks
 ├─ check_project.py        # Data and feature sanity check
 ├─ start.bat               # One-click Windows launcher
 ├─ requirements.txt
@@ -356,7 +401,7 @@ Open `app.py` to change the college rules:
 ## ✅ Verification
 
 ```bash
-python test_api.py        # 61/61 checks pass
+python test_api.py        # 77/77 checks pass
 python check_project.py   # data, routes and feature sanity check
 ```
 

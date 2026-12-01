@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <title>Admin console · CampusDesk</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +12,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
   <link rel="stylesheet" href="/static/dark.css">
+  <link rel="stylesheet" href="/static/notices.css">
   <script src="/static/viz.js"></script>
 </head>
 <body>
@@ -56,6 +58,7 @@
         <button onclick="tab('te', this)"><svg class="ico"><use href="#i-book"/></svg> Teachers</button>
         <button onclick="tab('su', this)"><svg class="ico"><use href="#i-book"/></svg> Subjects</button>
         <button onclick="tab('me', this); meOpen()"><svg class="ico"><use href="#i-trophy"/></svg> Merit list</button>
+        <button onclick="tab('nt', this)"><svg class="ico"><use href="#i-bell"/></svg> Notices</button>
         <button id="rqTab" onclick="tab('rq', this); rqLoad()"><svg class="ico"><use href="#i-key"/></svg> Passwords</button>
         <button onclick="tab('pw', this)"><svg class="ico"><use href="#i-lock"/></svg> My account</button>
       </div>
@@ -248,6 +251,11 @@
         <div id="meBox"></div>
       </section>
 
+      <!-- ===================== notices ===================== -->
+      <section id="nt" class="hide">
+        <div class="box"><div id="noticePage"></div></div>
+      </section>
+
       <!-- ===================== passwords ===================== -->
       <section id="rq" class="hide">
         <div class="box">
@@ -322,6 +330,8 @@
   </main>
 
   <script src="/static/common.js"></script>
+  <script src="/static/notice-simplifier.js"></script>
+  <script src="/static/notices.js"></script>
   <script>
     let OV = [], AD = null;
     const charts = {};
@@ -335,6 +345,7 @@
       const me = await requireRole("admin");
       document.getElementById("who").textContent = me.name;
       document.getElementById("avatar").textContent = initials(me.name);
+      NoticeBoard.mount(document.getElementById("noticePage"));
       await loadAll();
     })();
 
@@ -354,7 +365,7 @@
     }
 
     function tab(id, btn) {
-      ["ov", "st", "te", "su", "me", "rq", "pw"].forEach(x => {
+      ["ov", "st", "te", "su", "me", "nt", "rq", "pw"].forEach(x => {
         const el = document.getElementById(x);
         const active = x === id;
         el.classList.toggle("hide", !active);

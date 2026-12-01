@@ -212,6 +212,57 @@ try:
     rr = raw.post("/api/login", json={"username": first_user["username"], "password": first_user["temp_password"]})
     check("Temporary password from bulk reset works", rr.status_code == 200 and rr.get_json()["must_change"] is True)
 
+    # ---------- notice board ----------
+    # The bulk-reset tests changed non-admin passwords. Restore the known demo passwords.
+    _d = dash.load()
+    for _u in _d["users"]:
+        if _u["role"] != "admin":
+            _u["password"] = generate_password_hash(_u["username"])
+            _u.pop("must_change", None)
+    dash.save(_d)
+    adm, r = login("admin", "Brand#New123")
+    check("Admin can publish a class notice", r.status_code == 200)
+    r = adm.post("/api/notices", json={
+        "title": "Exam timetable released", "body": "The final exam timetable is now on the portal. Check your paper dates.",
+        "category": "exams", "audience": "students", "klass": "C1", "important": True,
+        "keyDate": "2026-12-20", "keyDateLabel": "Exams begin", "source": "Exam Cell"})
+    check("Admin notice created", r.status_code == 201 and r.get_json()["audience"] == "students")
+    exam_id = r.get_json()["id"]
+    check("Invalid notice title rejected",
+          adm.post("/api/notices", json={"title": "x", "body": "A long enough notice body here."}).status_code == 400)
+
+    t1, r = login("teach1", "teach1")
+    t2, r = login("teach2", "teach2")
+    s1, r = login("ROLL1", "ROLL1")
+    r = t1.post("/api/notices", json={
+        "title": "Class test tomorrow", "body": "Bring your notebook and pen to the class test. No extra sheets will be given.",
+        "category": "assignments", "klass": "C1"})
+    check("Teacher can post for their own class", r.status_code == 201 and r.get_json()["author"] == "teach1")
+    own_id = r.get_json()["id"]
+    check("Teacher cannot post for another class",
+          t2.post("/api/notices", json={"title": "Wrong class notice", "body": "This should be refused by the server.",
+                                        "klass": "C1"}).status_code == 400)
+    r = t1.post("/api/notices", json={"title": "Staff notice attempt", "body": "A teacher should not be able to post this.",
+                                      "audience": "teachers", "klass": "C1"})
+    check("Teacher cannot post to teachers", r.status_code == 201 and r.get_json()["audience"] == "students")
+    check("Teacher cannot edit another teacher's notice",
+          t2.put("/api/notices/" + own_id, json={"title": "Hacked", "body": "This edit must be refused."}).status_code == 403)
+    check("Student cannot publish a notice",
+          s1.post("/api/notices", json={"title": "Student notice", "body": "Students must not have write access."}).status_code == 401)
+
+    ids = lambda c: {n["id"] for n in c.get("/api/notices").get_json()}
+    check("Student sees only student notices for their class", exam_id in ids(s1) and own_id in ids(s1))
+    check("Teacher sees the class notice they teach", own_id in ids(t1))
+    check("Teacher without that class cannot see it", own_id not in ids(t2))
+    check("Admin sees every notice", exam_id in ids(adm) and own_id in ids(adm))
+
+    check("Admin can edit any notice",
+          adm.put("/api/notices/" + own_id, json={"title": "Edited by admin", "body": "The admin changed this notice text."}).status_code == 200)
+    check("Admin edit is visible to the student",
+          any(n["title"] == "Edited by admin" for n in s1.get("/api/notices").get_json()))
+    check("Admin can delete any notice", adm.delete("/api/notices/" + exam_id).status_code == 200)
+    check("Deleted notice disappears from student view", exam_id not in ids(s1))
+
 finally:
     if os.path.exists(tmp):
         os.remove(tmp)

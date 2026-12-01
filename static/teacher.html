@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <title>Teacher panel · CampusDesk</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +12,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
   <link rel="stylesheet" href="/static/dark.css">
+  <link rel="stylesheet" href="/static/notices.css">
 </head>
 <body>
   <header class="appbar">
@@ -82,6 +84,7 @@
         <button class="on" onclick="tab('att', this)"><svg class="ico"><use href="#i-clipboard"/></svg> Attendance</button>
         <button onclick="tab('mk', this)"><svg class="ico"><use href="#i-book"/></svg> Marks</button>
         <button onclick="tab('an', this); loadAnalysis()"><svg class="ico"><use href="#i-chart"/></svg> Analysis</button>
+        <button onclick="tab('nt', this)"><svg class="ico"><use href="#i-bell"/></svg> Notices</button>
         <button onclick="tab('pw', this)"><svg class="ico"><use href="#i-lock"/></svg> Password</button>
       </div>
 
@@ -148,6 +151,11 @@
         <div id="anBox"></div>
       </section>
 
+      <!-- notices -->
+      <section id="nt" class="box hide">
+        <div id="noticePage"></div>
+      </section>
+
       <!-- password -->
       <section id="pw" class="box hide">
         <div class="box-head">
@@ -164,6 +172,8 @@
   </main>
 
   <script src="/static/common.js"></script>
+  <script src="/static/notice-simplifier.js"></script>
+  <script src="/static/notices.js"></script>
   <script>
     let S = null;
     const FIELDS = [["mid1", "Mid 1"], ["mid2", "Mid 2"], ["internal", "Internal"], ["test", "Class test"], ["sem", "Semester"]];
@@ -175,6 +185,7 @@
       document.getElementById("roleLabel").textContent = me.role === "admin" ? "Administrator" : "Teacher";
       if (me.role === "admin") document.getElementById("back").classList.remove("hide");
       document.getElementById("date").value = todayISO();
+      NoticeBoard.mount(document.getElementById("noticePage"));
 
       try {
         const subs = await api("/api/subjects");
@@ -189,7 +200,7 @@
     })();
 
     function tab(id, btn) {
-      ["att", "mk", "an", "pw"].forEach(x => {
+      ["att", "mk", "an", "nt", "pw"].forEach(x => {
         const el = document.getElementById(x);
         const active = x === id;
         el.classList.toggle("hide", !active);

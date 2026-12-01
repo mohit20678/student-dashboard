@@ -80,6 +80,9 @@ def init_db():
         save(seed_demo() if os.environ.get("SEED_DEMO") == "1"
              else {"users": [], "students": [], "subjects": [], "attendance": [], "marks": {}})
     d = load()
+    if "notices" not in d:
+        d["notices"] = []
+        save(d)
     if os.environ.get("SEED_DEMO") == "1" and not d.get("users"):
         d = seed_demo()
         save(d)
@@ -741,6 +744,144 @@ def admin_reset_all():
     for c in changed:
         FAILS.pop(c["username"].lower(), None)
     return jsonify({"count": len(changed), "mode": mode, "users": changed})
+
+
+# ------------------------------------------------------------------ notices
+NOTICE_CATEGORIES = ("exams", "assignments", "events", "timetable", "general")
+NOTICE_AUDIENCES = ("students", "teachers", "all")
+
+
+def _today():
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def _classes_of(d, username):
+    """Classes a teacher is responsible for, taken from the subjects table."""
+    name = str(username).lower()
+    return {s["klass"] for s in d["subjects"] if str(s.get("teacher", "")).lower() == name}
+
+
+def _notice_scope(d, notice):
+    """True when the logged-in user may read this notice. Never trust the browser."""
+    role, user = session["role"], session["username"].lower()
+    audience = notice.get("audience", "students")
+    klass = notice.get("klass", "")
+    if role == "admin":
+        return True
+    if role == "student":
+        st = next((s for s in d["students"] if s["roll"].lower() == user), None)
+        return bool(st) and audience in ("students", "all") and (not klass or klass == st["klass"])
+    if audience in ("teachers", "all") or notice.get("author", "").lower() == user:
+        return True
+    return audience == "students" and (not klass or klass in _classes_of(d, user))
+
+
+def _clean_notice(d, body, existing=None):
+    """Validate a notice and force teacher scope on the server."""
+    b = body or {}
+    title = str(b.get("title", "")).strip()
+    text = str(b.get("body", "")).strip()
+    category = str(b.get("category", "general")).strip().lower()
+    audience = str(b.get("audience", "students")).strip().lower()
+    klass = str(b.get("klass", "")).strip()
+    label = str(b.get("keyDateLabel", "")).strip() or "Deadline"
+    key_date = str(b.get("keyDate", "")).strip()
+    source = str(b.get("source", "")).strip()
+
+    if not 3 <= len(title) <= 120:
+        return None, "Title must be 3 to 120 characters"
+    if not 10 <= len(text) <= 4000:
+        return None, "Notice text must be 10 to 4000 characters"
+    if category not in NOTICE_CATEGORIES:
+        return None, "Choose a valid category"
+    if audience not in NOTICE_AUDIENCES:
+        return None, "Choose who should see this notice"
+    if key_date:
+        try:
+            datetime.strptime(key_date, "%Y-%m-%d")
+        except ValueError:
+            return None, "Key date must be YYYY-MM-DD"
+    if len(label) > 40:
+        return None, "Date label is too long"
+
+    if session["role"] == "teacher":
+        audience = "students"
+        if not klass or klass not in _classes_of(d, session["username"]):
+            return None, "Choose one of your own classes"
+    elif klass and klass not in {s["klass"] for s in d["subjects"]} | {s["klass"] for s in d["students"]}:
+        return None, "That class does not exist"
+
+    source = source or session.get("name") or session["username"]
+    clean = {
+        "title": title, "body": text, "category": category, "audience": audience,
+        "klass": klass, "source": source[:60], "important": bool(b.get("important")),
+        "postedAt": (existing or {}).get("postedAt", _today()),
+        "keyDate": key_date or None, "keyDateLabel": label if key_date else None,
+        "author": (existing or {}).get("author", session["username"]),
+        "updatedAt": datetime.now().isoformat(timespec="seconds"),
+    }
+    return clean, None
+
+
+@app.route("/api/notices")
+@need("student", "teacher", "admin")
+def list_notices():
+    d = load()
+    items = []
+    for n in d.get("notices", []):
+        if not _notice_scope(d, n):
+            continue
+        items.append({**n, "canEdit": session["role"] == "admin" or
+                      str(n.get("author", "")).lower() == session["username"].lower()})
+    items.sort(key=lambda n: (n.get("postedAt", ""), n.get("updatedAt", "")), reverse=True)
+    return jsonify(items)
+
+
+@app.route("/api/notices", methods=["POST"])
+@need("teacher", "admin")
+def create_notice():
+    with lock:
+        d = load()
+        clean, problem = _clean_notice(d, request.get_json() or {})
+        if problem:
+            return err(problem)
+        clean["id"] = "n-" + secrets.token_hex(6)
+        d.setdefault("notices", []).insert(0, clean)
+        save(d)
+    return jsonify(clean), 201
+
+
+@app.route("/api/notices/<nid>", methods=["PUT"])
+@need("teacher", "admin")
+def update_notice(nid):
+    with lock:
+        d = load()
+        old = next((n for n in d.get("notices", []) if n.get("id") == nid), None)
+        if not old:
+            return err("Notice not found", 404)
+        if session["role"] == "teacher" and str(old.get("author", "")).lower() != session["username"].lower():
+            return err("You can only edit your own notices", 403)
+        clean, problem = _clean_notice(d, request.get_json() or {}, old)
+        if problem:
+            return err(problem)
+        old.update(clean)
+        save(d)
+    return jsonify(old)
+
+
+@app.route("/api/notices/<nid>", methods=["DELETE"])
+@need("teacher", "admin")
+def delete_notice(nid):
+    with lock:
+        d = load()
+        old = next((n for n in d.get("notices", []) if n.get("id") == nid), None)
+        if not old:
+            return err("Notice not found", 404)
+        if session["role"] == "teacher" and str(old.get("author", "")).lower() != session["username"].lower():
+            return err("You can only delete your own notices", 403)
+        d["notices"].remove(old)
+        save(d)
+    return jsonify({"ok": True})
 
 
 if __name__ == "__main__":

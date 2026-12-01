@@ -939,5 +939,97 @@
     "CS103|22CS004",
     "CS103|22CS005"
   ],
-  "reset_requests": []
+  "reset_requests": [],
+  "notices": [
+    {
+      "id": "n-demo-01",
+      "title": "Mid-Semester Exam Schedule Released",
+      "body": "The mid-semester examinations for B.Tech Semester 5 begin on the date shown above. The detailed paper-wise timetable is available on the Examination Cell notice board and on the college portal. Students must carry their college ID card to every paper. Hall tickets can be collected from the department office three days before the first paper. Students with pending fee dues must clear them before collecting hall tickets.",
+      "category": "exams",
+      "source": "Examination Cell",
+      "postedAt": "2026-11-28",
+      "keyDate": "2026-12-10",
+      "keyDateLabel": "Exams begin",
+      "important": true,
+      "audience": "students",
+      "klass": "CSE-3-A",
+      "author": "admin",
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "n-demo-02",
+      "title": "Data Structures Assignment 3: Submission Deadline",
+      "body": "Assignment 3 on trees and graphs must be uploaded to the department learning portal before the deadline. Submit a single PDF named RollNo_DS_A3.pdf. Late submissions lose ten percent of the marks for each day of delay. Copied work will receive zero marks, so please write your own solutions.",
+      "category": "assignments",
+      "source": "Dept. of CSE",
+      "postedAt": "2026-11-29",
+      "keyDate": "2026-12-03",
+      "keyDateLabel": "Deadline",
+      "important": false,
+      "audience": "students",
+      "klass": "CSE-3-A",
+      "author": "ravi",
+      "updatedAt": "2026-11-29"
+    },
+    {
+      "id": "n-demo-03",
+      "title": "Inter-College Hackathon: Registration Open",
+      "body": "Teams of two to four students can register for the twenty-four hour inter-college hackathon. Registration is free for students of this college. The event will be held in the Seminar Hall, Block C. Lunch and refreshments will be provided. Each team must nominate one team leader who will receive all communication from the organisers.",
+      "category": "events",
+      "source": "Innovation Cell",
+      "postedAt": "2026-11-30",
+      "keyDate": "2026-12-07",
+      "keyDateLabel": "Registration closes",
+      "important": true,
+      "audience": "students",
+      "klass": "",
+      "author": "admin",
+      "updatedAt": "2026-11-30"
+    },
+    {
+      "id": "n-demo-04",
+      "title": "Applied Physics Lab Rescheduled",
+      "body": "Because of equipment maintenance, the Applied Physics Lab for Section A will be held on the date shown above from 2:00 PM to 4:30 PM in Lab 2, instead of its usual slot. Students must bring their lab record and wear safety shoes. Section B is not affected and will follow the regular schedule.",
+      "category": "timetable",
+      "source": "First Year Coordinator",
+      "postedAt": "2026-11-30",
+      "keyDate": "2026-12-04",
+      "keyDateLabel": "New lab date",
+      "important": true,
+      "audience": "students",
+      "klass": "CSE-3-A",
+      "author": "ravi",
+      "updatedAt": "2026-11-30"
+    },
+    {
+      "id": "n-demo-05",
+      "title": "Staff Meeting on Internal Assessment",
+      "body": "All teachers are requested to attend the staff meeting on internal assessment in the Conference Room, Block A. Please bring the proposed question papers and the latest attendance summary. The meeting will begin at 3:30 PM and should finish by 5:00 PM. Teachers who cannot attend must inform the coordinator in advance.",
+      "category": "general",
+      "source": "Principal Office",
+      "postedAt": "2026-11-29",
+      "keyDate": "2026-12-06",
+      "keyDateLabel": "Meeting date",
+      "important": true,
+      "audience": "teachers",
+      "klass": "",
+      "author": "admin",
+      "updatedAt": "2026-11-29"
+    },
+    {
+      "id": "n-demo-06",
+      "title": "CampusDesk Notice Board Is Live",
+      "body": "The notice board is now part of your dashboard. Students can open it from the top bar and use Simplify on any notice to see only the important facts. Teachers can post class notices, and the admin manages every notice in one place. Please check it before every class.",
+      "category": "general",
+      "source": "CampusDesk",
+      "postedAt": "2026-11-30",
+      "keyDate": null,
+      "keyDateLabel": null,
+      "important": false,
+      "audience": "all",
+      "klass": "",
+      "author": "admin",
+      "updatedAt": "2026-11-30"
+    }
+  ]
 }

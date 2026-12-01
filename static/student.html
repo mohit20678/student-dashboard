@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <title>My dashboard · CampusDesk</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +12,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/theme3d.css">
   <link rel="stylesheet" href="/static/dark.css">
+  <link rel="stylesheet" href="/static/notices.css">
   <script src="/static/viz.js"></script>
 </head>
 <body>
@@ -24,6 +26,9 @@
         <span class="avatar" id="avatar">ST</span>
         <span class="u-meta"><span class="u-name" id="who">Student</span><span class="u-role">Student</span></span>
       </div>
+      <button class="bell-btn" onclick="NoticeBoard.open()" title="Notice board" aria-label="Open notice board">
+        <svg class="ico"><use href="#i-bell"/></svg><span class="bell-count" id="nbBellCount"></span>
+      </button>
       <button class="icon-btn danger" onclick="logout()" title="Sign out" aria-label="Sign out">
         <svg class="ico"><use href="#i-logout"/></svg>
       </button>
@@ -151,6 +156,8 @@
   </main>
 
   <script src="/static/common.js"></script>
+  <script src="/static/notice-simplifier.js"></script>
+  <script src="/static/notices.js"></script>
   <script>
     let D = null, barChart = null, pieChart = null;
     const COL = CHART_COLORS;
