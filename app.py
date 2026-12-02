@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 import re
@@ -8,12 +10,16 @@ import webbrowser
 from datetime import datetime, timedelta
 from functools import wraps
 
-from flask import Flask, jsonify, request, send_from_directory, session
+from flask import Flask, Response, jsonify, request, send_from_directory, session
+from werkzeug.utils import secure_filename
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(BASE, "data.json")
 KEY = os.path.join(BASE, ".secret_key")
+UPLOAD_DIR = os.path.join(BASE, "uploads")
+MAX_UPLOAD = 5 * 1024 * 1024  # 5 MB per material file
+ALLOWED_FILE_EXT = {"pdf", "doc", "docx", "ppt", "pptx", "txt", "md", "png", "jpg", "jpeg"}
 lock = threading.RLock()
 
 # ---- college rules (change here if your college uses different values) ----
@@ -72,6 +78,9 @@ def seed_demo():
     admin_pw = os.environ.get("DEMO_ADMIN_PASSWORD", "admin123")
     for u in d["users"]:
         u["password"] = generate_password_hash(admin_pw if u["role"] == "admin" else u["username"])
+    for key in ("notices", "notifications", "notes", "materials", "timetable",
+                "audit", "activity", "alarms"):
+        d.setdefault(key, [])
     return d
 
 
@@ -80,8 +89,14 @@ def init_db():
         save(seed_demo() if os.environ.get("SEED_DEMO") == "1"
              else {"users": [], "students": [], "subjects": [], "attendance": [], "marks": {}})
     d = load()
-    if "notices" not in d:
-        d["notices"] = []
+    changed = False
+    for key, default in (("notices", []), ("notifications", []), ("notes", []),
+                         ("materials", []), ("timetable", []), ("audit", []),
+                         ("activity", []), ("alarms", [])):
+        if key not in d:
+            d[key] = default
+            changed = True
+    if changed:
         save(d)
     if os.environ.get("SEED_DEMO") == "1" and not d.get("users"):
         d = seed_demo()
@@ -189,7 +204,7 @@ def home():
 
 @app.route("/<page>")
 def page(page):
-    if page in ("student", "teacher", "admin"):
+    if page in ("student", "teacher", "admin", "workspace"):
         return send_from_directory("static", page + ".html")
     return err("Not found", 404)
 
@@ -349,6 +364,7 @@ def save_marks(code):
             if num < 0 or num > MAX[field]:
                 return err(f"{field} must be between 0 and {MAX[field]}")
             cur[field] = num
+        cur["updatedAt"] = datetime.now().isoformat(timespec="seconds")
         save(d)
     return jsonify({"ok": True})
 
@@ -376,7 +392,7 @@ def analyse(items):
 def mark_value(marks, field):
     """One student's value for a mark type, or None if nothing is entered."""
     if field == "total":
-        return round(sum(marks.values()), 2) if marks else None
+        return round(sum(float(marks.get(k) or 0) for k in MAX), 2) if marks else None
     return marks.get(field)
 
 
@@ -755,6 +771,21 @@ def _today():
     return datetime.now().strftime("%Y-%m-%d")
 
 
+def _log(action, detail=""):
+    """Keep a short activity trail for admin review."""
+    d = load()
+    d.setdefault("audit", []).insert(0, {
+        "id": secrets.token_hex(5),
+        "by": session.get("username", ""),
+        "role": session.get("role", ""),
+        "action": action,
+        "detail": str(detail)[:160],
+        "at": datetime.now().isoformat(timespec="seconds"),
+    })
+    d["audit"] = d["audit"][:300]
+    save(d)
+
+
 def _classes_of(d, username):
     """Classes a teacher is responsible for, taken from the subjects table."""
     name = str(username).lower()
@@ -848,6 +879,7 @@ def create_notice():
         clean["id"] = "n-" + secrets.token_hex(6)
         d.setdefault("notices", []).insert(0, clean)
         save(d)
+        _log("notice.create", clean["title"])
     return jsonify(clean), 201
 
 
@@ -866,6 +898,7 @@ def update_notice(nid):
             return err(problem)
         old.update(clean)
         save(d)
+        _log("notice.edit", old["title"])
     return jsonify(old)
 
 
@@ -881,7 +914,616 @@ def delete_notice(nid):
             return err("You can only delete your own notices", 403)
         d["notices"].remove(old)
         save(d)
+        _log("notice.delete", old["title"])
     return jsonify({"ok": True})
+
+
+# ---------------------------------------------------------------- workspace
+def _student_record(d):
+    return next((s for s in d["students"]
+                 if s["roll"].lower() == session["username"].lower()), None)
+
+
+def _allowed_subjects(d):
+    role, user = session["role"], session["username"].lower()
+    if role == "admin":
+        return d["subjects"]
+    if role == "teacher":
+        return [s for s in d["subjects"] if s["teacher"].lower() == user]
+    st = _student_record(d)
+    return [s for s in d["subjects"] if st and s["klass"] == st["klass"]]
+
+
+def _iso_date(value):
+    try:
+        return datetime.strptime(str(value)[:10], "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        return None
+
+
+@app.route("/api/work/subjects")
+@need("student", "teacher", "admin")
+def work_subjects():
+    """Subjects this user may work with, regardless of role."""
+    return jsonify(_allowed_subjects(load()))
+
+
+@app.route("/api/work/alerts")
+@need("student", "teacher", "admin")
+def work_alerts():
+    d = load()
+    role, user = session["role"], session["username"].lower()
+    today = datetime.now().date()
+    items = []
+
+    for n in d.get("notices", []):
+        if not _notice_scope(d, n) or not n.get("keyDate"):
+            continue
+        when = _iso_date(n["keyDate"])
+        if not when or not 0 <= (when - today).days <= 14:
+            continue
+        items.append({"key": "notice:" + n["id"], "type": "deadline",
+                      "title": n["title"], "body": (n.get("keyDateLabel") or "Key date") +
+                      " on " + n["keyDate"], "due": n["keyDate"], "href": "/workspace#alerts"})
+
+    for st in d["students"]:
+        _, overall = student_stats(d, st)
+        if overall["percent"] >= LIMIT or not overall["total"]:
+            continue
+        if role == "student" and st["roll"].lower() != user:
+            continue
+        if role == "teacher" and st["klass"] not in _classes_of(d, user):
+            continue
+        items.append({"key": "attendance:" + st["roll"], "type": "attendance",
+                      "title": st["name"] + " is below " + str(LIMIT) + "%",
+                      "body": str(overall["percent"]) + "% attendance · " +
+                              str(overall["need"]) + " classes needed",
+                      "due": _today(), "href": "/workspace#calendar"})
+
+    for key, marks in d["marks"].items():
+        when = _iso_date(marks.get("updatedAt"))
+        if not when or not 0 <= (today - when).days <= 7:
+            continue
+        code, _, roll = key.partition("|")
+        sub = next((s for s in d["subjects"] if s["code"] == code), None)
+        if not sub:
+            continue
+        if role == "student" and roll.lower() != user:
+            continue
+        if role == "teacher" and sub["teacher"].lower() != user:
+            continue
+        student = next((s for s in d["students"] if s["roll"] == roll), None)
+        items.append({"key": "marks:" + key, "type": "grade",
+                      "title": "New marks: " + sub["name"],
+                      "body": (student["name"] if student else roll) + " · updated " + str(when),
+                      "due": str(when), "href": "/workspace#reports"})
+
+    if role == "admin" and d.get("reset_requests"):
+        items.append({"key": "requests:" + str(len(d["reset_requests"])), "type": "admin",
+                      "title": str(len(d["reset_requests"])) + " password requests waiting",
+                      "body": "Open Passwords in the admin console to review them.",
+                      "due": _today(), "href": "/admin"})
+
+    for alarm in d.get("alarms", []):
+        if alarm.get("owner", "").lower() != user or not alarm.get("active", True):
+            continue
+        when = _iso_date(alarm.get("date"))
+        if not when or not 0 <= (when - today).days <= 7:
+            continue
+        items.append({"key": "alarm:" + alarm["id"], "type": "alarm",
+                      "title": alarm["title"],
+                      "body": alarm.get("date", "") + " · " + (alarm.get("time") or "any time"),
+                      "due": alarm.get("date", ""), "href": "/workspace#alarms"})
+
+    read = {x.get("key") for x in d.get("notifications", [])
+            if x.get("owner", "").lower() == user and x.get("read")}
+    for item in items:
+        item["read"] = item["key"] in read
+    order = {"deadline": 0, "alarm": 1, "attendance": 2, "grade": 3, "admin": 4}
+    items.sort(key=lambda x: (order.get(x["type"], 9), x.get("due", "")))
+    return jsonify(items)
+
+
+@app.route("/api/work/alerts/read", methods=["POST"])
+@need("student", "teacher", "admin")
+def work_alerts_read():
+    keys = (request.get_json() or {}).get("keys") or []
+    user = session["username"].lower()
+    with lock:
+        d = load()
+        saved = d.setdefault("notifications", [])
+        for key in keys[:100]:
+            row = next((x for x in saved if x.get("owner", "").lower() == user and
+                        x.get("key") == key), None)
+            if row:
+                row["read"] = True
+            else:
+                saved.append({"owner": user, "key": str(key)[:120], "read": True,
+                              "at": datetime.now().isoformat(timespec="seconds")})
+        save(d)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/work/notes")
+@need("student", "teacher", "admin")
+def work_notes():
+    d = load()
+    user = session["username"].lower()
+    subject = request.args.get("subject", "").strip()
+    items = [n for n in d.get("notes", []) if n.get("owner", "").lower() == user]
+    if subject:
+        items = [n for n in items if n.get("subject") == subject]
+    items.sort(key=lambda n: n.get("updatedAt", ""), reverse=True)
+    return jsonify(items)
+
+
+@app.route("/api/work/notes", methods=["POST"])
+@need("student", "teacher", "admin")
+def work_note_create():
+    b = request.get_json() or {}
+    title, body = str(b.get("title", "")).strip(), str(b.get("body", "")).strip()
+    subject = str(b.get("subject", "")).strip()
+    if not 3 <= len(title) <= 100:
+        return err("Note title must be 3 to 100 characters")
+    if not 10 <= len(body) <= 5000:
+        return err("Note text must be 10 to 5000 characters")
+    if subject not in {s["code"] for s in _allowed_subjects(load())}:
+        return err("Choose one of your subjects")
+    note = {"id": secrets.token_hex(5), "owner": session["username"].lower(),
+            "subject": subject, "title": title, "body": body,
+            "tags": str(b.get("tags", ""))[:120],
+            "updatedAt": datetime.now().isoformat(timespec="seconds")}
+    with lock:
+        d = load()
+        d.setdefault("notes", []).insert(0, note)
+        save(d)
+    return jsonify(note), 201
+
+
+@app.route("/api/work/notes/<nid>", methods=["PUT", "DELETE"])
+@need("student", "teacher", "admin")
+def work_note_change(nid):
+    with lock:
+        d = load()
+        note = next((n for n in d.get("notes", []) if n.get("id") == nid), None)
+        if not note or note.get("owner", "").lower() != session["username"].lower():
+            return err("Note not found", 404)
+        if request.method == "DELETE":
+            d["notes"].remove(note)
+        else:
+            b = request.get_json() or {}
+            title, body = str(b.get("title", "")).strip(), str(b.get("body", "")).strip()
+            if not 3 <= len(title) <= 100 or not 10 <= len(body) <= 5000:
+                return err("Title 3-100 characters and text 10-5000 characters required")
+            note.update(title=title, body=body, tags=str(b.get("tags", ""))[:120],
+                        updatedAt=datetime.now().isoformat(timespec="seconds"))
+        save(d)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/work/calendar")
+@need("student", "teacher", "admin")
+def work_calendar():
+    d = load()
+    role, user = session["role"], session["username"].lower()
+    events = []
+
+    for r in d["attendance"]:
+        sub = next((s for s in d["subjects"] if s["code"] == r["subject"]), None)
+        if not sub:
+            continue
+        if role == "student" and user not in r.get("status", {}):
+            continue
+        if role == "teacher" and sub["teacher"].lower() != user:
+            continue
+        events.append({"date": r["date"], "type": "class", "title": sub["name"]})
+
+    for n in d.get("notices", []):
+        if _notice_scope(d, n) and n.get("keyDate"):
+            events.append({"date": n["keyDate"], "type": "deadline", "title": n["title"]})
+
+    for n in d.get("notes", []):
+        if n.get("owner", "").lower() == user and n.get("updatedAt"):
+            events.append({"date": n["updatedAt"][:10], "type": "note", "title": n["title"]})
+
+    for a in d.get("activity", []):
+        if a.get("owner", "").lower() == user and a.get("at"):
+            events.append({"date": a["at"][:10], "type": a.get("type", "activity"),
+                           "title": a.get("title", "Activity")})
+
+    for key, marks in d["marks"].items():
+        code, _, roll = key.partition("|")
+        sub = next((s for s in d["subjects"] if s["code"] == code), None)
+        if not sub or not marks.get("updatedAt"):
+            continue
+        if role == "student" and roll.lower() != user:
+            continue
+        if role == "teacher" and sub["teacher"].lower() != user:
+            continue
+        events.append({"date": marks["updatedAt"][:10], "type": "grade", "title": sub["name"]})
+
+    for t in d.get("timetable", []):
+        if role == "student":
+            st = _student_record(d)
+            if not st or t["klass"] != st["klass"]:
+                continue
+        if role == "teacher" and t.get("teacher", "").lower() != user:
+            continue
+        events.append({"date": t["day"], "type": "class", "title": t.get("subject", "Class")})
+
+    return jsonify(events)
+
+
+@app.route("/api/work/timetable")
+@need("student", "teacher", "admin")
+def work_timetable():
+    d = load()
+    role, user = session["role"], session["username"].lower()
+    items = d.get("timetable", [])
+    if role == "student":
+        st = _student_record(d)
+        items = [t for t in items if st and t["klass"] == st["klass"]]
+    elif role == "teacher":
+        items = [t for t in items if t.get("teacher", "").lower() == user]
+    return jsonify(items)
+
+
+@app.route("/api/work/timetable", methods=["POST"])
+@need("admin")
+def work_timetable_create():
+    b = request.get_json() or {}
+    day, period = str(b.get("day", "")), str(b.get("period", ""))
+    klass, code, teacher = str(b.get("klass", "")), str(b.get("code", "")), str(b.get("teacher", "")).lower()
+    d = load()
+    if day not in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"):
+        return err("Choose a weekday")
+    if not period.isdigit() or not 1 <= int(period) <= 8:
+        return err("Period must be 1 to 8")
+    if not any(s["code"] == code and s["klass"] == klass and s["teacher"].lower() == teacher
+               for s in d["subjects"]):
+        return err("Subject, class and teacher must match")
+    row = {"id": secrets.token_hex(5), "day": day, "period": int(period), "klass": klass,
+           "code": code, "subject": next(s["name"] for s in d["subjects"] if s["code"] == code),
+           "teacher": teacher}
+    with lock:
+        d = load()
+        d.setdefault("timetable", []).append(row)
+        save(d)
+        _log("timetable.add", day + " P" + period + " " + klass)
+    return jsonify(row), 201
+
+
+@app.route("/api/work/timetable/<tid>", methods=["DELETE"])
+@need("admin")
+def work_timetable_delete(tid):
+    with lock:
+        d = load()
+        row = next((t for t in d.get("timetable", []) if t.get("id") == tid), None)
+        if not row:
+            return err("Timetable entry not found", 404)
+        d["timetable"].remove(row)
+        save(d)
+        _log("timetable.delete", row["day"] + " " + row["klass"])
+    return jsonify({"ok": True})
+
+
+def _visible_material(d, m):
+    role, user = session["role"], session["username"].lower()
+    if role == "admin":
+        return True
+    if role == "teacher":
+        return m.get("uploader", "").lower() == user
+    st = _student_record(d)
+    return bool(st) and m.get("klass") == st["klass"]
+
+
+@app.route("/api/work/materials")
+@need("student", "teacher", "admin")
+def work_materials():
+    d = load()
+    subject = request.args.get("subject", "").strip()
+    items = [m for m in d.get("materials", []) if _visible_material(d, m)]
+    if subject:
+        items = [m for m in items if m.get("subject") == subject]
+    items.sort(key=lambda m: m.get("uploadedAt", ""), reverse=True)
+    return jsonify(items)
+
+
+@app.route("/api/work/materials", methods=["POST"])
+@need("teacher", "admin")
+def work_material_upload():
+    file = request.files.get("file")
+    if not file or not file.filename:
+        return err("Choose a file first")
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+    if ext not in ALLOWED_FILE_EXT:
+        return err("Allowed file types: PDF, Word, PowerPoint, text, images")
+    file.seek(0, os.SEEK_END)
+    size = file.tell()
+    file.seek(0)
+    if size > MAX_UPLOAD:
+        return err("Files must be 5 MB or smaller")
+    d = load()
+    subject = str(request.form.get("subject", "")).strip()
+    sub = next((s for s in d["subjects"] if s["code"] == subject), None)
+    if not sub or (session["role"] == "teacher" and sub["teacher"].lower() != session["username"].lower()):
+        return err("Choose one of your subjects")
+    title = str(request.form.get("title", "")).strip() or file.filename
+    if len(title) > 120:
+        return err("Title is too long")
+    stored = secrets.token_hex(12) + "." + ext
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    file.save(os.path.join(UPLOAD_DIR, stored))
+    row = {"id": secrets.token_hex(5), "title": title[:120], "uploader": session["username"],
+           "subject": subject, "klass": sub["klass"], "original": secure_filename(file.filename),
+           "stored": stored, "type": ext, "size": size,
+           "tags": str(request.form.get("tags", ""))[:120],
+           "uploadedAt": datetime.now().isoformat(timespec="seconds")}
+    with lock:
+        d = load()
+        d.setdefault("materials", []).insert(0, row)
+        save(d)
+        _log("material.upload", title[:120])
+    return jsonify(row), 201
+
+
+@app.route("/api/work/materials/<mid>", methods=["DELETE"])
+@need("teacher", "admin")
+def work_material_delete(mid):
+    with lock:
+        d = load()
+        row = next((m for m in d.get("materials", []) if m.get("id") == mid), None)
+        if not row:
+            return err("File not found", 404)
+        if session["role"] == "teacher" and row.get("uploader", "").lower() != session["username"].lower():
+            return err("You can only delete your own files", 403)
+        d["materials"].remove(row)
+        save(d)
+        _log("material.delete", row["title"])
+    path = os.path.join(UPLOAD_DIR, row.get("stored", ""))
+    if os.path.exists(path):
+        os.remove(path)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/work/materials/<mid>/file")
+@need("student", "teacher", "admin")
+def work_material_file(mid):
+    d = load()
+    row = next((m for m in d.get("materials", []) if m.get("id") == mid), None)
+    if not row or not _visible_material(d, row):
+        return err("File not found", 404)
+    with lock:
+        d = load()
+        d.setdefault("activity", []).insert(0, {
+            "owner": session["username"].lower(), "type": "download",
+            "title": row["title"], "subject": row["subject"],
+            "at": datetime.now().isoformat(timespec="seconds")})
+        save(d)
+    return send_from_directory(UPLOAD_DIR, row["stored"], as_attachment=True,
+                               download_name=row.get("original") or row["title"])
+
+
+@app.route("/api/work/alarms")
+@need("student", "teacher", "admin")
+def work_alarms():
+    d = load()
+    user = session["username"].lower()
+    items = [a for a in d.get("alarms", []) if a.get("owner", "").lower() == user]
+    items.sort(key=lambda a: (a.get("date", ""), a.get("time", "")))
+    return jsonify(items)
+
+
+@app.route("/api/work/alarms", methods=["POST"])
+@need("student", "teacher", "admin")
+def work_alarm_create():
+    b = request.get_json() or {}
+    title = str(b.get("title", "")).strip()
+    day = str(b.get("date", "")).strip()
+    when = str(b.get("time", "")).strip()
+    if not 3 <= len(title) <= 80:
+        return err("Alarm title must be 3 to 80 characters")
+    if not _iso_date(day):
+        return err("Choose a valid date")
+    if when and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", when):
+        return err("Time must be HH:MM")
+    row = {"id": secrets.token_hex(5), "owner": session["username"].lower(),
+           "title": title, "date": day, "time": when or "09:00",
+           "repeat": str(b.get("repeat", "once"))[:20], "active": True,
+           "createdAt": datetime.now().isoformat(timespec="seconds")}
+    with lock:
+        d = load()
+        d.setdefault("alarms", []).append(row)
+        save(d)
+    return jsonify(row), 201
+
+
+@app.route("/api/work/alarms/<aid>", methods=["DELETE"])
+@need("student", "teacher", "admin")
+def work_alarm_delete(aid):
+    with lock:
+        d = load()
+        row = next((a for a in d.get("alarms", []) if a.get("id") == aid and
+                    a.get("owner", "").lower() == session["username"].lower()), None)
+        if not row:
+            return err("Alarm not found", 404)
+        d["alarms"].remove(row)
+        save(d)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/work/focus", methods=["POST"])
+@need("student", "teacher", "admin")
+def work_focus():
+    b = request.get_json() or {}
+    try:
+        minutes = int(b.get("minutes", 0))
+    except (TypeError, ValueError):
+        return err("Minutes must be a number")
+    if not 1 <= minutes <= 240:
+        return err("Focus session must be 1 to 240 minutes")
+    subject = str(b.get("subject", "")).strip()
+    if subject and subject not in {s["code"] for s in _allowed_subjects(load())}:
+        return err("Choose one of your subjects")
+    with lock:
+        d = load()
+        d.setdefault("activity", []).insert(0, {
+            "owner": session["username"].lower(), "type": "focus", "title": "Focus session",
+            "subject": subject, "minutes": minutes,
+            "at": datetime.now().isoformat(timespec="seconds")})
+        save(d)
+    return jsonify({"ok": True, "minutes": minutes})
+
+
+@app.route("/api/work/stats")
+@need("student", "teacher", "admin")
+def work_stats():
+    d = load()
+    user = session["username"].lower()
+    today = datetime.now().date()
+    dates = set()
+    notes = [n for n in d.get("notes", []) if n.get("owner", "").lower() == user]
+    acts = [a for a in d.get("activity", []) if a.get("owner", "").lower() == user]
+    for row in notes + acts:
+        stamp = row.get("updatedAt") or row.get("at")
+        if stamp:
+            dates.add(stamp[:10])
+    st = _student_record(d)
+    for r in d["attendance"]:
+        if st and st["roll"] in r.get("status", {}):
+            dates.add(r["date"])
+
+    cursor = today if today.isoformat() in dates else today - timedelta(days=1)
+    streak = 0
+    while cursor.isoformat() in dates:
+        streak += 1
+        cursor -= timedelta(days=1)
+    longest, run = 0, 0
+    previous = None
+    for day in sorted(dates):
+        current = _iso_date(day)
+        run = run + 1 if previous and (current - previous).days == 1 else 1
+        longest = max(longest, run)
+        previous = current
+
+    minutes = sum(int(a.get("minutes", 0)) for a in acts if a.get("type") == "focus")
+    minutes_today = sum(int(a.get("minutes", 0)) for a in acts
+                        if a.get("type") == "focus" and a.get("at", "")[:10] == today.isoformat())
+    note_today = any(n.get("updatedAt", "")[:10] == today.isoformat() for n in notes)
+    downloads = sum(1 for a in acts if a.get("type") == "download")
+    unread = sum(1 for a in d.get("alarms", [])
+                 if a.get("owner", "").lower() == user and a.get("active", True))
+    badges = [
+        {"id": "first-note", "label": "First Note", "earned": bool(notes)},
+        {"id": "focus-25", "label": "Focus Starter", "earned": minutes >= 25},
+        {"id": "focus-100", "label": "Deep Worker", "earned": minutes >= 100},
+        {"id": "streak-3", "label": "3-Day Streak", "earned": streak >= 3},
+        {"id": "streak-7", "label": "Week Warrior", "earned": streak >= 7},
+        {"id": "explorer", "label": "Material Explorer", "earned": downloads > 0},
+    ]
+    quests = [
+        {"id": "daily-focus", "label": "Focus for 25 minutes",
+         "progress": min(minutes_today, 25), "target": 25},
+        {"id": "daily-note", "label": "Write or update a note",
+         "progress": 1 if note_today else 0, "target": 1},
+        {"id": "daily-alarm", "label": "Set a study alarm",
+         "progress": min(unread, 1), "target": 1},
+    ]
+    weekly = []
+    for back in range(6, -1, -1):
+        day = today - timedelta(days=back)
+        count = sum(1 for row in notes + acts
+                    if (row.get("updatedAt") or row.get("at", ""))[:10] == day.isoformat())
+        weekly.append({"day": day.strftime("%a"), "count": count})
+    return jsonify({"streak": streak, "longest": longest, "activeDays": len(dates),
+                    "focusMinutes": minutes, "downloads": downloads,
+                    "badges": badges, "quests": quests, "weekly": weekly})
+
+
+@app.route("/api/work/search")
+@need("admin")
+def work_search():
+    q = request.args.get("q", "").strip().lower()
+    if len(q) < 2:
+        return jsonify({"students": [], "teachers": [], "subjects": [], "notices": []})
+    d = load()
+    def match(text):
+        return q in str(text).lower()
+    return jsonify({
+        "students": [s for s in d["students"] if match(s["roll"]) or match(s["name"]) or match(s["klass"])][:20],
+        "teachers": [{"username": u["username"], "name": u["name"]} for u in d["users"]
+                     if u["role"] == "teacher" and (match(u["username"]) or match(u["name"]))][:20],
+        "subjects": [s for s in d["subjects"] if match(s["code"]) or match(s["name"]) or match(s["klass"])],
+        "notices": [n for n in d.get("notices", []) if match(n["title"]) or match(n["body"])][:20],
+    })
+
+
+@app.route("/api/work/audit")
+@need("admin")
+def work_audit():
+    return jsonify(load().get("audit", [])[:100])
+
+
+@app.route("/api/work/backup")
+@need("admin")
+def work_backup():
+    d = load()
+    body = json.dumps(d, indent=2, ensure_ascii=False)
+    return Response(body, mimetype="application/json",
+                    headers={"Content-Disposition": "attachment; filename=campusdesk-backup.json"})
+
+
+@app.route("/api/work/restore", methods=["POST"])
+@need("admin")
+def work_restore():
+    file = request.files.get("file")
+    if not file:
+        return err("Choose a backup JSON file")
+    try:
+        incoming = json.loads(file.read().decode("utf-8"))
+    except Exception:
+        return err("That file is not valid JSON")
+    for key in ("users", "students", "subjects", "attendance", "marks"):
+        if key not in incoming:
+            return err("Backup is missing the " + key + " list")
+    with lock:
+        for key in ("notices", "notifications", "notes", "materials", "timetable", "audit"):
+            incoming.setdefault(key, [])
+        save(incoming)
+        _log("backup.restore", "Data restored from backup")
+    return jsonify({"ok": True})
+
+
+@app.route("/api/work/export")
+@need("admin")
+def work_export():
+    kind = request.args.get("type", "marks")
+    d = load()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    if kind == "marks":
+        writer.writerow(["roll", "name", "class", "subject", *MAX.keys(), "total"])
+        for key, marks in d["marks"].items():
+            code, _, roll = key.partition("|")
+            st = next((s for s in d["students"] if s["roll"] == roll), {})
+            sub = next((s for s in d["subjects"] if s["code"] == code), {})
+            writer.writerow([roll, st.get("name", ""), st.get("klass", ""), sub.get("name", code),
+                             *[marks.get(f, "") for f in MAX], mark_value(marks, "total") or 0])
+    elif kind == "attendance":
+        writer.writerow(["date", "subject", "roll", "present"])
+        for r in d["attendance"]:
+            for roll, present in r.get("status", {}).items():
+                writer.writerow([r["date"], r["subject"], roll, "1" if present else "0"])
+    elif kind == "notices":
+        writer.writerow(["id", "title", "category", "audience", "class", "postedAt", "keyDate", "author"])
+        for n in d.get("notices", []):
+            writer.writerow([n.get("id", ""), n.get("title", ""), n.get("category", ""),
+                             n.get("audience", ""), n.get("klass", ""), n.get("postedAt", ""),
+                             n.get("keyDate", ""), n.get("author", "")])
+    else:
+        return err("Unknown export type")
+    return Response(out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=campusdesk-" + kind + ".csv"})
 
 
 if __name__ == "__main__":

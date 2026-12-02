@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <title>Workspace · CampusDesk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("cd-theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/theme3d.css">
+  <link rel="stylesheet" href="/static/dark.css">
+  <link rel="stylesheet" href="/static/workspace.css">
+</head>
+<body>
+  <header class="appbar">
+    <a class="brand" href="/student" id="homeLink">
+      <span class="brand-mark"><svg class="ico lg"><use href="#i-grid"/></svg></span>
+      <span class="brand-text">CampusDesk<small id="roleLine">Workspace</small></span>
+    </a>
+    <div class="userbar">
+      <div class="user-chip">
+        <span class="avatar" id="avatar">CD</span>
+        <span class="u-meta"><span class="u-name" id="who">Loading…</span><span class="u-role" id="roleLabel">Workspace</span></span>
+      </div>
+      <button class="icon-btn danger" onclick="logout()" title="Sign out" aria-label="Sign out">
+        <svg class="ico"><use href="#i-logout"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="work-shell">
+      <aside class="work-side" id="sideNav">
+        <div class="side-title">Workspace</div>
+        <button class="side-btn on" data-go="overview"><svg class="ico"><use href="#i-sparkles"/></svg> Overview</button>
+        <button class="side-btn" data-go="alerts"><svg class="ico"><use href="#i-bell"/></svg> Alerts <span class="side-count" id="sideAlerts"></span></button>
+        <button class="side-btn" data-go="alarms"><svg class="ico"><use href="#i-clock"/></svg> My alarms</button>
+        <button class="side-btn" data-go="notes"><svg class="ico"><use href="#i-book"/></svg> Notes</button>
+        <button class="side-btn" data-go="calendar"><svg class="ico"><use href="#i-calendar"/></svg> Calendar</button>
+        <button class="side-btn" data-go="materials"><svg class="ico"><use href="#i-download"/></svg> Materials</button>
+        <button class="side-btn" data-go="timetable"><svg class="ico"><use href="#i-clipboard"/></svg> Timetable</button>
+        <button class="side-btn" data-go="reports"><svg class="ico"><use href="#i-chart"/></svg> Reports</button>
+        <div class="side-sep"></div>
+        <button class="side-btn admin-only" data-go="search"><svg class="ico"><use href="#i-search"/></svg> Global search</button>
+        <button class="side-btn admin-only" data-go="backup"><svg class="ico"><use href="#i-shield"/></svg> Backup &amp; audit</button>
+        <div class="side-foot"><span id="sideRole">—</span><small>one calm place for everything</small></div>
+      </aside>
+
+      <section class="work-main">
+        <div class="work-head">
+          <div><span class="eyebrow" id="workEyebrow">Your workspace</span><h1 id="workTitle">Good to see you</h1><p id="workSub">Everything you need, in one place.</p></div>
+          <div class="work-date" id="workDate"></div>
+        </div>
+
+        <section class="work-panel on" id="panel-overview">
+          <div class="stat-grid" id="overviewStats"></div>
+          <div class="two-col">
+            <div class="wcard"><div class="wcard-head"><h3>Your momentum</h3><span class="mini-pill">last 7 days</span></div><div id="streakBox"></div></div>
+            <div class="wcard"><div class="wcard-head"><h3>Daily quests</h3><span class="mini-pill">small wins</span></div><div id="questBox"></div></div>
+          </div>
+          <div class="wcard timer-card"><div class="wcard-head"><h3>Focus timer</h3><span class="mini-pill">25 minutes · one subject</span></div>
+            <div class="timer-face"><b id="timerFace">25:00</b><p id="timerHint">Pick a subject, then press start. Your session is saved when it finishes.</p></div>
+            <div class="timer-actions"><select id="timerSubject" aria-label="Focus subject"></select><button class="btn primary" data-timer="start" id="timerStart">Start</button><button class="btn" data-timer="pause" id="timerPause">Pause</button><button class="btn ghost" data-timer="reset">Reset</button></div>
+          </div>
+          <div class="wcard"><div class="wcard-head"><h3>Badges</h3><span class="mini-pill" id="badgeCount"></span></div><div class="badge-grid" id="badgeBox"></div></div>
+          <div class="quick-grid" id="quickActions"></div>
+        </section>
+
+        <section class="work-panel" id="panel-alerts">
+          <div class="wcard"><div class="wcard-head"><h3>Alerts &amp; reminders</h3><button class="btn small" data-act="read-all">Mark all read</button></div><div id="alertList" class="item-list"></div></div>
+        </section>
+
+        <section class="work-panel" id="panel-alarms">
+          <div class="two-col">
+            <div class="wcard"><div class="wcard-head"><h3>Set an alarm</h3><span class="mini-pill">your own reminder</span></div>
+              <form class="wform" id="alarmForm">
+                <label>Title<input name="title" maxlength="80" required placeholder="Revise DBMS notes"></label>
+                <div class="form-two"><label>Date<input type="date" name="date" required></label><label>Time<input type="time" name="time" value="18:00"></label></div>
+                <button class="btn primary" type="submit">Add alarm</button>
+              </form>
+            </div>
+            <div class="wcard"><div class="wcard-head"><h3>Your alarms</h3></div><div id="alarmList" class="item-list"></div></div>
+          </div>
+        </section>
+
+        <section class="work-panel" id="panel-notes">
+          <div class="two-col">
+            <div class="wcard"><div class="wcard-head"><h3>Write a note</h3><span class="mini-pill">private to you</span></div>
+              <form class="wform" id="noteForm">
+                <label>Subject<select name="subject" id="noteSubject"></select></label>
+                <label>Title<input name="title" maxlength="100" required placeholder="What is this note about?"></label>
+                <label>Note<textarea name="body" maxlength="5000" required placeholder="Write what you want to remember."></textarea></label>
+                <label>Tags<input name="tags" maxlength="120" placeholder="exam, revision, lab"></label>
+                <div class="form-actions"><button class="btn" type="reset">Clear</button><button class="btn primary" type="submit">Save note</button></div>
+              </form>
+            </div>
+            <div class="wcard"><div class="wcard-head"><h3>Your notes</h3><input class="mini-search" id="noteSearch" placeholder="Search notes" aria-label="Search notes"></div><div id="noteList" class="item-list"></div></div>
+          </div>
+        </section>
+
+        <section class="work-panel" id="panel-calendar">
+          <div class="wcard"><div class="wcard-head"><h3>Activity calendar</h3><div class="month-nav"><button class="btn small ghost" data-month="-1">←</button><b id="calLabel"></b><button class="btn small ghost" data-month="1">→</button></div></div>
+            <div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-legend" id="calLegend"></div>
+          </div>
+          <div class="wcard"><div class="wcard-head"><h3 id="dayTitle">Pick a day</h3></div><div id="dayList" class="item-list"></div></div>
+        </section>
+
+        <section class="work-panel" id="panel-materials">
+          <div class="wcard teacher-only"><div class="wcard-head"><h3>Share a material</h3><span class="mini-pill">PDF, slides, notes, images</span></div>
+            <form class="wform" id="materialForm">
+              <label>Subject<select name="subject" id="uploadSubject"></select></label>
+              <label>Title<input name="title" maxlength="120" required placeholder="Unit 3 question paper"></label>
+              <label>Tags<input name="tags" maxlength="120" placeholder="exam, practice"></label>
+              <label>File<input type="file" name="file" id="materialFile" required></label>
+              <button class="btn primary" type="submit">Upload material</button>
+            </form>
+          </div>
+          <div class="wcard"><div class="wcard-head"><h3>Materials for you</h3><div class="head-tools"><select class="mini-search" id="materialSubject" aria-label="Filter materials by subject"></select><input class="mini-search" id="materialSearch" placeholder="Search materials" aria-label="Search materials"></div></div><div id="materialList" class="item-list"></div></div>
+        </section>
+
+        <section class="work-panel" id="panel-timetable">
+          <div class="wcard admin-only"><div class="wcard-head"><h3>Add a class slot</h3></div>
+            <form class="wform" id="ttForm">
+              <div class="form-three"><label>Day<select name="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select></label><label>Period<input type="number" name="period" min="1" max="8" value="1"></label><label>Class<input name="klass" placeholder="CSE-3-A" required></label></div>
+              <div class="form-two"><label>Subject code<input name="code" placeholder="CS101" required></label><label>Teacher<input name="teacher" placeholder="ravi" required></label></div>
+              <button class="btn primary" type="submit">Add to timetable</button>
+            </form>
+          </div>
+          <div class="wcard"><div class="wcard-head"><h3>Weekly timetable</h3></div><div class="tt-grid" id="ttGrid"></div></div>
+        </section>
+
+        <section class="work-panel" id="panel-reports">
+          <div class="wcard"><div class="wcard-head"><h3>Report card</h3><button class="btn small" onclick="window.print()">Print</button></div><div id="reportBox" class="print-area"></div></div>
+          <div class="wcard admin-only"><div class="wcard-head"><h3>Exports</h3><span class="mini-pill">admin tools</span></div><div class="link-grid" id="exportLinks"></div></div>
+        </section>
+
+        <section class="work-panel" id="panel-search">
+          <div class="wcard"><div class="wcard-head"><h3>Global search</h3></div>
+            <form class="wform" id="searchForm"><label>Search everything<input name="q" minlength="2" placeholder="name, roll, subject, notice…" required></label><button class="btn primary" type="submit">Search</button></form>
+            <div id="searchResults" class="item-list"></div>
+          </div>
+        </section>
+
+        <section class="work-panel" id="panel-backup">
+          <div class="two-col">
+            <div class="wcard"><div class="wcard-head"><h3>Backup &amp; restore</h3><span class="mini-pill">admin only</span></div>
+              <div class="stack"><a class="btn block" href="/api/work/backup">Download backup JSON</a>
+                <form class="wform" id="restoreForm"><label>Restore from JSON<input type="file" name="file" accept=".json,application/json" required></label><button class="btn danger" type="submit">Restore data</button></form></div>
+            </div>
+            <div class="wcard"><div class="wcard-head"><h3>Activity log</h3></div><div id="auditList" class="item-list"></div></div>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/workspace.js"></script>
+</body>
+</html>

@@ -1,5 +1,7 @@
+import io
 import os
 import tempfile
+from datetime import datetime, timedelta
 import app as dash
 from werkzeug.security import generate_password_hash
 
@@ -8,6 +10,8 @@ fd, tmp = tempfile.mkstemp(suffix=".json")
 os.close(fd)
 os.remove(tmp)
 dash.DB = tmp
+upload_dir = tempfile.mkdtemp(prefix="cd-uploads-")
+dash.UPLOAD_DIR = upload_dir
 dash.init_db()
 _d = dash.load()
 for _u in _d["users"]:
@@ -263,8 +267,79 @@ try:
     check("Admin can delete any notice", adm.delete("/api/notices/" + exam_id).status_code == 200)
     check("Deleted notice disappears from student view", exam_id not in ids(s1))
 
+    # ---------- workspace ----------
+    future = (datetime.now() + timedelta(days=3)).strftime("%Y-%m-%d")
+    check("Workspace page is served", dash.app.test_client().get("/workspace").status_code == 200)
+    check("Student subject list works", len(s1.get("/api/work/subjects").get_json()) == 1)
+    check("Teacher subject list works", len(t1.get("/api/work/subjects").get_json()) == 1)
+
+    r = s1.post("/api/work/notes", json={"title": "Revision plan", "subject": "SUB1",
+                                         "body": "Revise loops and lists before the next class.", "tags": "exam"})
+    check("Student can save a note", r.status_code == 201)
+    note_id = r.get_json()["id"]
+    check("Notes are private to their owner",
+          note_id not in {n["id"] for n in t1.get("/api/work/notes").get_json()})
+    check("Note search returns the saved note",
+          any(n["id"] == note_id for n in s1.get("/api/work/notes?subject=SUB1").get_json()))
+    check("Student can edit a note",
+          s1.put("/api/work/notes/" + note_id, json={"title": "Updated plan", "subject": "SUB1",
+                 "body": "Revise loops, lists and functions before the test."}).status_code == 200)
+    check("Student can delete a note", s1.delete("/api/work/notes/" + note_id).status_code == 200)
+
+    r = s1.post("/api/work/alarms", json={"title": "Revise for test", "date": future, "time": "18:00"})
+    check("Student can set a personal alarm", r.status_code == 201)
+    alarm_id = r.get_json()["id"]
+    check("Alarm appears in alerts",
+          any(a["key"] == "alarm:" + alarm_id for a in s1.get("/api/work/alerts").get_json()))
+    check("Student can delete an alarm", s1.delete("/api/work/alarms/" + alarm_id).status_code == 200)
+
+    check("Focus session is saved", s1.post("/api/work/focus",
+          json={"minutes": 25, "subject": "SUB1"}).status_code == 200)
+    st = s1.get("/api/work/stats").get_json()
+    check("Stats include focus minutes and six badges",
+          st["focusMinutes"] >= 25 and len(st["badges"]) == 6)
+    check("Calendar records focus activity",
+          any(e["type"] == "focus" for e in s1.get("/api/work/calendar").get_json()))
+
+    r = t1.post("/api/work/materials", data={"subject": "SUB1", "title": "Class notes",
+                "file": (io.BytesIO(b"Revision material for the test."), "notes.txt")},
+                content_type="multipart/form-data")
+    check("Teacher can upload a material", r.status_code == 201)
+    mid = r.get_json()["id"]
+    check("Student can see the material",
+          any(m["id"] == mid for m in s1.get("/api/work/materials").get_json()))
+    check("Student cannot upload a material",
+          s1.post("/api/work/materials", data={"subject": "SUB1",
+                  "file": (io.BytesIO(b"x"), "x.txt")},
+                  content_type="multipart/form-data").status_code == 401)
+    check("Material download is served", s1.get("/api/work/materials/" + mid + "/file").status_code == 200)
+    check("Download is counted in stats", s1.get("/api/work/stats").get_json()["downloads"] >= 1)
+    check("Admin can delete any material", adm.delete("/api/work/materials/" + mid).status_code == 200)
+
+    check("Student cannot edit the timetable", s1.post("/api/work/timetable",
+          json={"day": "Monday", "period": 1, "klass": "C1", "code": "SUB1", "teacher": "teach1"}).status_code == 401)
+    r = adm.post("/api/work/timetable", json={"day": "Monday", "period": 1, "klass": "C1",
+                                              "code": "SUB1", "teacher": "teach1"})
+    check("Admin can add a timetable slot", r.status_code == 201)
+    tid = r.get_json()["id"]
+    check("Student sees their class timetable", len(s1.get("/api/work/timetable").get_json()) == 1)
+    check("Admin can delete a timetable slot", adm.delete("/api/work/timetable/" + tid).status_code == 200)
+
+    check("Admin search finds a teacher",
+          len(adm.get("/api/work/search?q=teach1").get_json()["teachers"]) == 1)
+    check("Student is blocked from global search", s1.get("/api/work/search?q=teach1").status_code == 401)
+    check("Admin audit log has entries", len(adm.get("/api/work/audit").get_json()) >= 1)
+    check("Student is blocked from the audit log", s1.get("/api/work/audit").status_code == 401)
+    check("Admin backup downloads JSON", "json" in adm.get("/api/work/backup").content_type)
+    check("Admin export downloads CSV", "csv" in adm.get("/api/work/export?type=marks").content_type)
+    check("Student is blocked from exports", s1.get("/api/work/export?type=marks").status_code == 401)
+
 finally:
     if os.path.exists(tmp):
         os.remove(tmp)
+    if os.path.isdir(upload_dir):
+        for _f in os.listdir(upload_dir):
+            os.remove(os.path.join(upload_dir, _f))
+        os.rmdir(upload_dir)
 
 print(f"\n{passed}/{total} tests passed")

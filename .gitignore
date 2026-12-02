@@ -6,6 +6,7 @@ data.json
 old/
 backups/
 exports/
+uploads/
 *.xlsx
 .venv/
 

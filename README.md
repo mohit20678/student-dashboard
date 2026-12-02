@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Flask 3.1.3" src="https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white">
-  <img alt="77 tests passing" src="https://img.shields.io/badge/tests-77%20passing-10b981?style=flat-square&logo=checkmarx&logoColor=white">
+  <img alt="108 tests passing" src="https://img.shields.io/badge/tests-108%20passing-10b981?style=flat-square&logo=checkmarx&logoColor=white">
   <img alt="Light and dark themes" src="https://img.shields.io/badge/theme-light%20%2B%20dark-6366f1?style=flat-square&logo=css3&logoColor=white">
   <img alt="Offline SVG charts" src="https://img.shields.io/badge/charts-local%20SVG-0ea5e9?style=flat-square">
   <img alt="No build step" src="https://img.shields.io/badge/frontend-no%20build%20step-6366f1?style=flat-square">
@@ -70,6 +70,15 @@ account required. Clone it, install one dependency and open it.
 
 <table>
   <tr>
+    <td width="100%" valign="top">
+      <img src="docs/screens/09-workspace.jpg" alt="CampusDesk Workspace showing streaks, daily quests, badges and a focus timer" width="100%"><br>
+      <sub><b>One Workspace</b> — notes, alerts, calendar, materials and progress in a single view.</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td width="60%" valign="top">
       <img src="docs/screens/07-notice-board.jpg" alt="Floating notice board on the student dashboard with search, filters and simplify buttons" width="100%"><br>
       <sub><b>Notice board</b> — every campus notice in one floating window.</sub>
@@ -90,6 +99,7 @@ account required. Clone it, install one dependency and open it.
 - [A look inside](#-a-look-inside)
 - [What makes it feel different](#-what-makes-it-feel-different)
 - [Three portals, one source of truth](#-three-portals-one-source-of-truth)
+- [Workspace](#-workspace)
 - [Quick start](#-quick-start)
 - [First sign-in](#-first-sign-in)
 - [Architecture](#-architecture)
@@ -111,6 +121,7 @@ account required. Clone it, install one dependency and open it.
 |---|---|
 | **Calm by design** | One typeface (Inter), one indigo accent and soft cards. Dark by default, with a light-mode toggle in the corner. No neon, no clutter, no dashboard noise. |
 | **Motion with manners** | Page-load stagger, scroll reveals, animated counters and charts — all 200–1100 ms and all disabled automatically for `prefers-reduced-motion`. |
+| **One unified Workspace** | Notes, alerts, a study calendar, a focus timer, streaks, badges, materials, timetable and reports live behind one button. One design, one API namespace, no app-switching. |
 | **Notice board, built in** | A floating board on the student page, class-scoped notices for teachers and full control for admin. Every notice has a `Simplify` button that extracts dates, deadlines, places and actions without inventing anything. |
 | **Works without the internet** | Charts and the notice simplifier are local files, not CDNs. Only the Inter web font needs a connection. |
 | **Made for real college work** | The 75% rule, safe skips, classes needed to recover, mid marks, internals, semester totals, merit ranks and tied marks are built in — not bolted on. |
@@ -118,7 +129,7 @@ account required. Clone it, install one dependency and open it.
 | **Small enough to understand** | Four HTML pages, a few plain CSS/JS files, one Flask app and a local JSON database. A student can read the whole thing. |
 
 <p align="center">
-  <b>3</b> portals · <b>33</b> API routes · <b>77</b> automated checks · <b>4</b> HTML pages · <b>0</b> build steps · <b>1</b> JSON data file
+  <b>3</b> portals · <b>57</b> API routes · <b>108</b> automated checks · <b>5</b> HTML pages · <b>0</b> build steps · <b>1</b> JSON data file
 </p>
 
 ---
@@ -132,6 +143,7 @@ account required. Clone it, install one dependency and open it.
 - **Attendance calculator:** "If I attend the next 5 classes, what happens?"
 - Complete marks table with mid 1, mid 2, internal, class test, semester and total
 - Bell button opens the **Notice board**; `Simplify` shows dates, deadlines, place and actions in a floating window
+- **Workspace** button: private subject notes, personal alarms, an activity calendar, a focus timer, streaks and badges
 - Change password from the dashboard
 
 ### 🧑‍🏫 Teacher — "Let me finish this in two minutes."
@@ -141,6 +153,7 @@ account required. Clone it, install one dependency and open it.
 - Marks entry with per-field limits and live validation
 - Merit list and marks analysis with highest, lowest, average, ranks and tied marks
 - **Notices tab:** publish, edit and delete notices for your own classes only
+- **Workspace:** share subject materials, keep private notes, see your weekly timetable and class alerts
 - Change password
 
 ### 🛡️ Admin — "Show me everything."
@@ -151,10 +164,38 @@ account required. Clone it, install one dependency and open it.
 - Add / delete teachers and subjects, with safe delete rules
 - Merit list across a class or a single subject
 - **Notices tab:** publish, edit and delete any notice — for students, teachers or everyone
+- **Workspace:** backup and restore, global search, audit log, CSV exports and a campus activity view
 - Password reset requests: approve with a one-time password or dismiss
 - **Reset all passwords** for all / students / teachers, with copy-all and CSV export
 - One-time admin recovery code
 - Change the admin password
+
+---
+
+## 🧰 Workspace
+
+Every extra feature lives behind one **Workspace** button in all three portals. It is one page with a
+side menu, not a pile of floating widgets. Each panel uses the same cards, motion rules and colours
+as the rest of CampusDesk.
+
+| Panel | Student | Teacher | Admin |
+| --- | --- | --- | --- |
+| Overview | Streak, quests, badges, focus timer | Same, plus class context | Campus context |
+| Alerts | Deadlines, low attendance, new grades, own alarms | Classes needing work | Campus-wide alerts |
+| Alarms | Set personal date and time reminders | Yes | Yes |
+| Notes | Private notes by subject, with search | Private preparation notes | Own notes only |
+| Calendar | Activity dots for classes, notes, focus, downloads | Missing attendance days | Campus heatmap |
+| Materials | Download class files | Upload for own subjects | Manage every file |
+| Timetable | Weekly view | Teaching slots | Add and delete slots |
+| Reports | Printable report card | Class summary | Exports, backup, audit and search |
+
+The focus timer runs 25-minute sessions locally and saves them to the activity calendar on finish.
+Streaks count days with attendance, notes, focus sessions or downloads. Badges and daily quests are
+computed from that activity — nothing is invented. All routes use the existing session roles, and
+file downloads go through Flask rather than a public `static/` URL.
+
+Email, web push, chat and AI are intentionally **not** included. They need external accounts,
+moderation or secret keys and would break the "no setup" promise.
 
 ---
 
@@ -353,6 +394,9 @@ student-dashboard/
 │  ├─ student.html         # Student dashboard
 │  ├─ teacher.html         # Attendance, marks, analysis and class notices
 │  ├─ admin.html           # Admin console, notices and bulk password reset
+│  ├─ workspace.html       # One-page hub for notes, alerts, calendar and tools
+│  ├─ workspace.js         # Workspace panels, focus timer and gamification
+│  ├─ workspace.css        # Workspace layout, cards, print styles, reduced motion
 │  ├─ style.css            # Design system, motion, responsive rules
 │  ├─ theme3d.css          # Page-specific layout styles
 │  ├─ dark.css             # Dark theme tokens and toggler
@@ -370,10 +414,11 @@ student-dashboard/
 │  └─ extensions.json      # Recommended Python extension
 ├─ demo-data.json          # Seed for the free public demo (no real passwords)
 ├─ render.yaml             # One-click Render deployment blueprint
-├─ test_api.py             # 77 API and security checks
+├─ test_api.py             # 108 API and security checks
 ├─ check_project.py        # Data and feature sanity check
 ├─ start.bat               # One-click Windows launcher
 ├─ requirements.txt
+├─ uploads/                # Teacher materials, created automatically, gitignored
 └─ data.json               # Created automatically, gitignored
 ```
 
@@ -401,7 +446,7 @@ Open `app.py` to change the college rules:
 ## ✅ Verification
 
 ```bash
-python test_api.py        # 77/77 checks pass
+python test_api.py        # 108/108 checks pass
 python check_project.py   # data, routes and feature sanity check
 ```
 

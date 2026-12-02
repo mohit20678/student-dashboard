@@ -1031,5 +1031,119 @@
       "author": "admin",
       "updatedAt": "2026-11-30"
     }
+  ],
+  "notifications": [],
+  "audit": [],
+  "notes": [
+    {
+      "id": "note-demo-1",
+      "owner": "22cs001",
+      "subject": "CS101",
+      "title": "Python revision",
+      "body": "Revise lists, dictionaries and functions before the next class. Practice two programs from the lab sheet.",
+      "tags": "revision,python",
+      "updatedAt": "2026-11-30"
+    },
+    {
+      "id": "note-demo-2",
+      "owner": "22cs001",
+      "subject": "CS102",
+      "title": "SQL joins cheat sheet",
+      "body": "INNER JOIN returns matching rows. LEFT JOIN keeps every row from the left table. Write three practice queries before Friday.",
+      "tags": "sql,exam",
+      "updatedAt": "2026-11-28"
+    }
+  ],
+  "timetable": [
+    {
+      "id": "tt-1",
+      "day": "Monday",
+      "period": 1,
+      "klass": "CSE-3-A",
+      "code": "CS101",
+      "subject": "Python Programming",
+      "teacher": "ravi"
+    },
+    {
+      "id": "tt-2",
+      "day": "Monday",
+      "period": 3,
+      "klass": "CSE-3-A",
+      "code": "CS102",
+      "subject": "Database Management",
+      "teacher": "sharma"
+    },
+    {
+      "id": "tt-3",
+      "day": "Tuesday",
+      "period": 2,
+      "klass": "CSE-3-A",
+      "code": "CS103",
+      "subject": "Mathematics",
+      "teacher": "kiran"
+    },
+    {
+      "id": "tt-4",
+      "day": "Wednesday",
+      "period": 4,
+      "klass": "CSE-3-A",
+      "code": "CS101",
+      "subject": "Python Programming",
+      "teacher": "ravi"
+    }
+  ],
+  "alarms": [
+    {
+      "id": "alarm-demo-1",
+      "owner": "22cs001",
+      "title": "Revise Python before lab",
+      "date": "2026-12-03",
+      "time": "18:00",
+      "repeat": "once",
+      "active": true,
+      "createdAt": "2026-11-30"
+    }
+  ],
+  "activity": [
+    {
+      "owner": "22cs001",
+      "type": "focus",
+      "title": "Focus session",
+      "subject": "CS101",
+      "minutes": 25,
+      "at": "2026-12-01"
+    },
+    {
+      "owner": "22cs001",
+      "type": "focus",
+      "title": "Focus session",
+      "subject": "CS101",
+      "minutes": 25,
+      "at": "2026-11-30"
+    },
+    {
+      "owner": "22cs001",
+      "type": "focus",
+      "title": "Focus session",
+      "subject": "CS101",
+      "minutes": 25,
+      "at": "2026-11-29"
+    },
+    {
+      "owner": "22cs001",
+      "type": "focus",
+      "title": "Focus session",
+      "subject": "CS101",
+      "minutes": 25,
+      "at": "2026-11-28"
+    },
+    {
+      "owner": "22cs001",
+      "type": "focus",
+      "title": "Focus session",
+      "subject": "CS101",
+      "minutes": 25,
+      "at": "2026-11-27"
+    }
   ]
 }
