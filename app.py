@@ -79,7 +79,7 @@ def seed_demo():
     for u in d["users"]:
         u["password"] = generate_password_hash(admin_pw if u["role"] == "admin" else u["username"])
     for key in ("notices", "notifications", "notes", "materials", "timetable",
-                "audit", "activity", "alarms"):
+                "audit", "activity", "alarms", "requests", "responses", "absence_flags"):
         d.setdefault(key, [])
     return d
 
@@ -92,7 +92,8 @@ def init_db():
     changed = False
     for key, default in (("notices", []), ("notifications", []), ("notes", []),
                          ("materials", []), ("timetable", []), ("audit", []),
-                         ("activity", []), ("alarms", [])):
+                         ("activity", []), ("alarms", []),
+                         ("requests", []), ("responses", []), ("absence_flags", [])):
         if key not in d:
             d[key] = default
             changed = True
@@ -335,6 +336,7 @@ def save_attendance(code):
             return err("No students to mark")
         d["attendance"] = [r for r in d["attendance"] if not (r["subject"] == code and r["date"] == day)]
         d["attendance"].append({"date": day, "subject": code, "status": status})
+        _sync_absence_flags(d, day, sub["klass"])
         save(d)
     return jsonify({"ok": True})
 
@@ -934,6 +936,31 @@ def _allowed_subjects(d):
     return [s for s in d["subjects"] if st and s["klass"] == st["klass"]]
 
 
+def _sync_absence_flags(d, day, klass):
+    """Create or update one red-alert flag per absent student for a marked day."""
+    subs = [s for s in d["subjects"] if s["klass"] == klass]
+    codes = {s["code"] for s in subs}
+    rolls = [s["roll"] for s in d["students"] if s["klass"] == klass]
+    records = {r["subject"]: r for r in d["attendance"]
+               if r["date"] == day and r["subject"] in codes}
+    periods = {t.get("code"): t.get("period") for t in d.get("timetable", [])
+               if t.get("klass") == klass}
+    flags = d.setdefault("absence_flags", [])
+    flags[:] = [f for f in flags if not (f.get("date") == day and f.get("klass") == klass)]
+    for roll in rolls:
+        any_present = any(records[c]["status"].get(roll) for c in records)
+        for code, rec in records.items():
+            if rec["status"].get(roll):
+                continue
+            flags.append({
+                "id": "abs-" + secrets.token_hex(5), "roll": roll, "klass": klass,
+                "date": day, "subject": code, "period": periods.get(code),
+                "fullDay": not any_present, "reason": "", "status": "pending",
+                "teacher": next((s["teacher"] for s in subs if s["code"] == code), ""),
+                "updatedAt": datetime.now().isoformat(timespec="seconds"),
+            })
+
+
 def _iso_date(value):
     try:
         return datetime.strptime(str(value)[:10], "%Y-%m-%d").date()
@@ -1015,11 +1042,34 @@ def work_alerts():
                       "body": alarm.get("date", "") + " · " + (alarm.get("time") or "any time"),
                       "due": alarm.get("date", ""), "href": "/workspace#alarms"})
 
+    for flag in d.get("absence_flags", []):
+        if not _can_see_flag(d, flag) or flag.get("status") != "pending":
+            continue
+        title = ("Did not enter college on " + flag["date"] if flag.get("fullDay")
+                 else "Absent in " + flag.get("subject", "class") + " on " + flag["date"])
+        items.append({"key": "absence:" + flag["id"], "type": "absence", "title": title,
+                      "body": "Give a reason to your teacher.", "due": flag.get("date", ""),
+                      "red": True, "href": "/workspace#requests"})
+
+    for req in d.get("requests", []):
+        if not _can_see_request(d, req):
+            continue
+        if role == "student":
+            answered = any(a.get("requestId") == req["id"] and
+                           a.get("roll", "").lower() == user for a in d.get("responses", []))
+            if answered:
+                continue
+        items.append({"key": "request:" + req["id"], "type": "request",
+                      "title": "Your teacher asked a question",
+                      "body": req["message"][:120], "due": req.get("dueDate") or req.get("createdAt", "")[:10],
+                      "red": False, "href": "/workspace#requests"})
+
     read = {x.get("key") for x in d.get("notifications", [])
             if x.get("owner", "").lower() == user and x.get("read")}
     for item in items:
         item["read"] = item["key"] in read
-    order = {"deadline": 0, "alarm": 1, "attendance": 2, "grade": 3, "admin": 4}
+    order = {"absence": 0, "deadline": 1, "request": 2, "alarm": 3,
+             "attendance": 4, "grade": 5, "admin": 6}
     items.sort(key=lambda x: (order.get(x["type"], 9), x.get("due", "")))
     return jsonify(items)
 
@@ -1487,7 +1537,8 @@ def work_restore():
         if key not in incoming:
             return err("Backup is missing the " + key + " list")
     with lock:
-        for key in ("notices", "notifications", "notes", "materials", "timetable", "audit"):
+        for key in ("notices", "notifications", "notes", "materials", "timetable", "audit",
+                    "activity", "alarms", "requests", "responses", "absence_flags"):
             incoming.setdefault(key, [])
         save(incoming)
         _log("backup.restore", "Data restored from backup")
@@ -1524,6 +1575,231 @@ def work_export():
         return err("Unknown export type")
     return Response(out.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=campusdesk-" + kind + ".csv"})
+
+
+# ---------------------------------------------------------- requests & reasons
+def _can_see_flag(d, flag):
+    role, user = session["role"], session["username"].lower()
+    if role == "admin":
+        return True
+    if role == "student":
+        return flag.get("roll", "").lower() == user
+    return flag.get("teacher", "").lower() == user
+
+
+@app.route("/api/work/absences")
+@need("student", "teacher", "admin")
+def work_absences():
+    d = load()
+    items = [f for f in d.get("absence_flags", []) if _can_see_flag(d, f)]
+    names = {s["roll"]: s["name"] for s in d["students"]}
+    for f in items:
+        f["name"] = names.get(f["roll"], f["roll"])
+    items.sort(key=lambda f: (f.get("date", ""), f.get("roll", "")), reverse=True)
+    return jsonify(items)
+
+
+@app.route("/api/work/absences/<fid>/reason", methods=["POST"])
+@need("student")
+def work_absence_reason(fid):
+    reason = str((request.get_json() or {}).get("reason", "")).strip()
+    if not 10 <= len(reason) <= 1000:
+        return err("Write a reason with at least 10 characters")
+    with lock:
+        d = load()
+        flag = next((f for f in d.get("absence_flags", []) if f.get("id") == fid and
+                     f.get("roll", "").lower() == session["username"].lower()), None)
+        if not flag:
+            return err("Absence not found", 404)
+        flag["reason"] = reason
+        flag["status"] = "submitted"
+        flag["updatedAt"] = datetime.now().isoformat(timespec="seconds")
+        save(d)
+        _log("absence.reason", flag["roll"] + " " + flag["date"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/work/absences/<fid>/review", methods=["POST"])
+@need("teacher", "admin")
+def work_absence_review(fid):
+    action = str((request.get_json() or {}).get("action", ""))
+    if action not in ("accept", "ask"):
+        return err("Choose accept or ask again")
+    with lock:
+        d = load()
+        flag = next((f for f in d.get("absence_flags", []) if f.get("id") == fid), None)
+        if not flag:
+            return err("Absence not found", 404)
+        if session["role"] == "teacher" and flag.get("teacher", "").lower() != session["username"].lower():
+            return err("Not your class", 403)
+        flag["status"] = "accepted" if action == "accept" else "pending"
+        flag["updatedAt"] = datetime.now().isoformat(timespec="seconds")
+        save(d)
+        _log("absence." + action, flag["roll"] + " " + flag["date"])
+    return jsonify({"ok": True})
+
+
+def _can_see_request(d, req):
+    role, user = session["role"], session["username"].lower()
+    if role == "admin":
+        return True
+    if role == "teacher":
+        return req.get("teacher", "").lower() == user
+    st = _student_record(d)
+    return bool(st) and req.get("klass", "") in ("", st["klass"])
+
+
+@app.route("/api/work/requests")
+@need("student", "teacher", "admin")
+def work_requests():
+    d = load()
+    items = [r for r in d.get("requests", []) if _can_see_request(d, r)]
+    answers = {a.get("requestId"): a for a in d.get("responses", [])
+               if a.get("roll", "").lower() == session["username"].lower()}
+    out = []
+    for r in items:
+        row = dict(r)
+        answer = answers.get(r["id"])
+        row["myAnswer"] = answer.get("message", "") if answer else ""
+        row["myParentPhone"] = answer.get("parentPhone", "") if answer else ""
+        row["answered"] = bool(answer)
+        if session["role"] != "student":
+            row["answerCount"] = sum(1 for a in d.get("responses", []) if a.get("requestId") == r["id"])
+        out.append(row)
+    out.sort(key=lambda r: r.get("createdAt", ""), reverse=True)
+    return jsonify(out)
+
+
+@app.route("/api/work/requests", methods=["POST"])
+@need("teacher", "admin")
+def work_request_create():
+    b = request.get_json() or {}
+    message = str(b.get("message", "")).strip()
+    klass = str(b.get("klass", "")).strip()
+    due = str(b.get("dueDate", "")).strip()
+    if not 10 <= len(message) <= 2000:
+        return err("Write a message with at least 10 characters")
+    if due and not _iso_date(due):
+        return err("Choose a valid due date")
+    d = load()
+    if session["role"] == "teacher":
+        if klass not in _classes_of(d, session["username"]):
+            return err("Choose one of your classes")
+    elif klass and klass not in {s["klass"] for s in d["students"]}:
+        return err("That class does not exist")
+    row = {"id": "req-" + secrets.token_hex(5), "teacher": session["username"],
+           "klass": klass, "message": message, "dueDate": due or None,
+           "createdAt": datetime.now().isoformat(timespec="seconds")}
+    with lock:
+        d = load()
+        d.setdefault("requests", []).insert(0, row)
+        save(d)
+        _log("request.create", message[:80])
+    return jsonify(row), 201
+
+
+@app.route("/api/work/requests/<rid>", methods=["DELETE"])
+@need("teacher", "admin")
+def work_request_delete(rid):
+    with lock:
+        d = load()
+        row = next((r for r in d.get("requests", []) if r.get("id") == rid), None)
+        if not row:
+            return err("Question not found", 404)
+        if session["role"] == "teacher" and row.get("teacher", "").lower() != session["username"].lower():
+            return err("Not your question", 403)
+        d["requests"].remove(row)
+        d["responses"] = [a for a in d.get("responses", []) if a.get("requestId") != rid]
+        save(d)
+        _log("request.delete", row["message"][:80])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/work/requests/<rid>/respond", methods=["POST"])
+@need("student")
+def work_request_respond(rid):
+    b = request.get_json() or {}
+    message = str(b.get("message", "")).strip()
+    phone = str(b.get("parentPhone", "")).strip()
+    if not 10 <= len(message) <= 2000:
+        return err("Write an answer with at least 10 characters")
+    if not re.fullmatch(r"[0-9+\- ]{10,16}", phone):
+        return err("Enter a valid parent phone number")
+    d = load()
+    req = next((r for r in d.get("requests", []) if r.get("id") == rid), None)
+    if not req or req.get("klass", "") not in ("", (_student_record(d) or {}).get("klass")):
+        return err("Question not found", 404)
+    with lock:
+        d = load()
+        answers = d.setdefault("responses", [])
+        row = next((a for a in answers if a.get("requestId") == rid and
+                    a.get("roll", "").lower() == session["username"].lower()), None)
+        if not row:
+            row = {"id": "ans-" + secrets.token_hex(5), "requestId": rid,
+                   "roll": session["username"]}
+            answers.append(row)
+        row.update(message=message, parentPhone=phone,
+                   submittedAt=datetime.now().isoformat(timespec="seconds"))
+        save(d)
+        _log("request.answer", session["username"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/work/responses")
+@need("teacher", "admin")
+def work_responses():
+    d = load()
+    rid = request.args.get("request", "")
+    req = next((r for r in d.get("requests", []) if r.get("id") == rid), None)
+    if not req:
+        return err("Question not found", 404)
+    if session["role"] == "teacher" and req.get("teacher", "").lower() != session["username"].lower():
+        return err("Not your question", 403)
+    names = {s["roll"]: s["name"] for s in d["students"]}
+    rows = [{"roll": a.get("roll"), "name": names.get(a.get("roll"), a.get("roll")),
+             "message": a.get("message", ""), "parentPhone": a.get("parentPhone", ""),
+             "submittedAt": a.get("submittedAt", "")}
+            for a in d.get("responses", []) if a.get("requestId") == rid]
+    rows.sort(key=lambda r: r["name"])
+    return jsonify(rows)
+
+
+def _report_rows(d, klass="", day=""):
+    names = {s["roll"]: s["name"] for s in d["students"]}
+    rows = []
+    for f in d.get("absence_flags", []):
+        if klass and f.get("klass") != klass:
+            continue
+        if day and f.get("date") != day:
+            continue
+        if session["role"] == "teacher" and f.get("teacher", "").lower() != session["username"].lower():
+            continue
+        rows.append({"roll": f["roll"], "name": names.get(f["roll"], f["roll"]),
+                     "class": f.get("klass", ""), "date": f.get("date", ""),
+                     "subject": f.get("subject", ""), "period": f.get("period", ""),
+                     "fullDay": "Yes" if f.get("fullDay") else "No",
+                     "reason": f.get("reason", ""), "status": f.get("status", "pending")})
+    rows.sort(key=lambda r: (r["date"], r["name"]), reverse=True)
+    return rows
+
+
+@app.route("/api/work/report")
+@need("teacher", "admin")
+def work_report():
+    return jsonify(_report_rows(load(), request.args.get("klass", ""), request.args.get("date", "")))
+
+
+@app.route("/api/work/report.csv")
+@need("teacher", "admin")
+def work_report_csv():
+    rows = _report_rows(load(), request.args.get("klass", ""), request.args.get("date", ""))
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=["roll", "name", "class", "date", "subject",
+                                            "period", "fullDay", "reason", "status"])
+    writer.writeheader()
+    writer.writerows(rows)
+    return Response(out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=campusdesk-reasons.csv"})
 
 
 if __name__ == "__main__":

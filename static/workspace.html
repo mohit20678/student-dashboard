@@ -37,6 +37,7 @@
         <div class="side-title">Workspace</div>
         <button class="side-btn on" data-go="overview"><svg class="ico"><use href="#i-sparkles"/></svg> Overview</button>
         <button class="side-btn" data-go="alerts"><svg class="ico"><use href="#i-bell"/></svg> Alerts <span class="side-count" id="sideAlerts"></span></button>
+        <button class="side-btn" data-go="requests"><svg class="ico"><use href="#i-alert"/></svg> Requests <span class="side-count danger" id="sideRequests"></span></button>
         <button class="side-btn" data-go="alarms"><svg class="ico"><use href="#i-clock"/></svg> My alarms</button>
         <button class="side-btn" data-go="notes"><svg class="ico"><use href="#i-book"/></svg> Notes</button>
         <button class="side-btn" data-go="calendar"><svg class="ico"><use href="#i-calendar"/></svg> Calendar</button>
@@ -50,6 +51,7 @@
       </aside>
 
       <section class="work-main">
+        <div class="red-bar hide" id="redBar" role="alert"></div>
         <div class="work-head">
           <div><span class="eyebrow" id="workEyebrow">Your workspace</span><h1 id="workTitle">Good to see you</h1><p id="workSub">Everything you need, in one place.</p></div>
           <div class="work-date" id="workDate"></div>
@@ -71,6 +73,26 @@
 
         <section class="work-panel" id="panel-alerts">
           <div class="wcard"><div class="wcard-head"><h3>Alerts &amp; reminders</h3><button class="btn small" data-act="read-all">Mark all read</button></div><div id="alertList" class="item-list"></div></div>
+        </section>
+
+        <section class="work-panel" id="panel-requests">
+          <div id="studentRequestArea" class="hide-role">
+            <div class="wcard"><div class="wcard-head"><h3>Your absences</h3><span class="mini-pill">give a reason</span></div><div id="studentAbsences" class="item-list"></div></div>
+            <div class="wcard"><div class="wcard-head"><h3>Teacher questions</h3></div><div id="studentQuestions" class="item-list"></div></div>
+          </div>
+          <div id="teacherRequestArea">
+            <div class="wcard"><div class="wcard-head"><h3>Ask the class a question</h3><span class="mini-pill">one message box</span></div>
+              <form class="wform" id="askForm">
+                <label>Class<input name="klass" placeholder="CSE-3-A" required></label>
+                <label>Your message<textarea name="message" maxlength="2000" required placeholder="Type any question for the class."></textarea></label>
+                <label>Due date <span class="nb-hint">optional</span><input type="date" name="dueDate"></label>
+                <button class="btn primary" type="submit">Send question</button>
+              </form>
+            </div>
+            <div class="wcard"><div class="wcard-head"><h3>Class absences</h3><span class="mini-pill">reasons from students</span></div><div id="teacherAbsences" class="item-list"></div></div>
+            <div class="wcard"><div class="wcard-head"><h3>Answers</h3><select class="mini-search" id="responseRequest" aria-label="Choose question"></select></div><div id="responseList" class="item-list"></div></div>
+            <div class="wcard"><div class="wcard-head"><h3>Reason report</h3><div class="head-tools"><select class="mini-search" id="reportClass" aria-label="Filter report by class"></select><input class="mini-search" type="date" id="reportDate" aria-label="Filter report by date"><a class="btn small" id="reportCsv" href="/api/work/report.csv">Download CSV</a></div></div><div id="reportTable"></div></div>
+          </div>
         </section>
 
         <section class="work-panel" id="panel-alarms">

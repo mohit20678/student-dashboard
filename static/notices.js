@@ -415,5 +415,25 @@
     return modal;
   }
 
+  function mountDashBar() {
+    var bar = document.getElementById("dashRedBar");
+    if (!bar) return;
+    var student = window.location.pathname === "/student";
+    Promise.all([api("/api/work/absences"), api("/api/work/requests")]).then(function (res) {
+      var flags = res[0].filter(function (f) { return f.status === "pending"; });
+      var questions = student ? res[1].filter(function (r) { return !r.answered; }) : [];
+      var count = flags.length + questions.length;
+      if (!count) { bar.classList.add("hide"); return; }
+      bar.classList.remove("hide");
+      var text = flags.length
+        ? (flags[0].fullDay ? "You did not enter college on " : "You were absent in " + flags[0].subject + " on ") +
+          fmt(flags[0].date) + ". Give a reason." + (count > 1 ? " " + (count - 1) + " more to answer." : "")
+        : "Your teacher asked you a question. Answer it now.";
+      if (!student) text = flags.length + " student" + (flags.length === 1 ? "" : "s") + " still need to give an absence reason.";
+      bar.innerHTML = icon("alert") + "<span>" + text + '</span><a href="/workspace#requests">Open Workspace →</a>';
+    }).catch(function () {});
+  }
+  document.addEventListener("DOMContentLoaded", mountDashBar);
+
   window.NoticeBoard = { open: open, mount: mount, summary: openSummary };
 })();

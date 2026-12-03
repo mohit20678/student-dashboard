@@ -334,6 +334,56 @@ try:
     check("Admin export downloads CSV", "csv" in adm.get("/api/work/export?type=marks").content_type)
     check("Student is blocked from exports", s1.get("/api/work/export?type=marks").status_code == 401)
 
+    # ---------- absence reasons and teacher questions ----------
+    day = dash._today()
+    r = t1.post("/api/subjects/SUB1/attendance", json={"date": day,
+                "status": {"ROLL1": False, "ROLL2": True, "ROLL3": True}})
+    check("Teacher marks attendance", r.status_code == 200)
+    flags = s1.get("/api/work/absences").get_json()
+    mine = [f for f in flags if f["roll"] == "ROLL1" and f["date"] == day]
+    check("Absent student gets a red absence flag",
+          len(mine) == 1 and mine[0]["status"] == "pending")
+    fid = mine[0]["id"]
+    check("Teacher sees the same absence flag",
+          any(f["id"] == fid for f in t1.get("/api/work/absences").get_json()))
+    check("Another student does not see it",
+          not any(f["id"] == fid for f in s2.get("/api/work/absences").get_json()))
+    check("Absence appears as a red alert",
+          any(a["type"] == "absence" and a.get("red") for a in s1.get("/api/work/alerts").get_json()))
+    check("Student cannot review an absence",
+          s1.post("/api/work/absences/" + fid + "/review", json={"action": "accept"}).status_code == 401)
+    check("Student submits an absence reason",
+          s1.post("/api/work/absences/" + fid + "/reason",
+                  json={"reason": "I was sick and went to the clinic."}).status_code == 200)
+    report = t1.get("/api/work/report").get_json()
+    check("Teacher report contains the student and reason",
+          any(r["roll"] == "ROLL1" and r["date"] == day and "sick" in r["reason"] for r in report))
+    check("Report CSV downloads", "csv" in t1.get("/api/work/report.csv").content_type)
+    check("Teacher accepts a reason",
+          t1.post("/api/work/absences/" + fid + "/review", json={"action": "accept"}).status_code == 200)
+    check("Student cannot ask the class a question",
+          s1.post("/api/work/requests", json={"klass": "C1", "message": "Give me your phone number please."}).status_code == 401)
+    r = t1.post("/api/work/requests", json={"klass": "C1",
+                "message": "Please write why you missed the lab and give your parent phone number."})
+    check("Teacher asks a question in one message box", r.status_code == 201)
+    rid = r.get_json()["id"]
+    check("Student sees the teacher question",
+          any(x["id"] == rid for x in s1.get("/api/work/requests").get_json()))
+    adm.post("/api/admin/students", json={"roll": "OTHER1", "name": "Other Student", "klass": "C2"})
+    other, _ = login("OTHER1", "OTHER1")
+    check("Other class student does not see the question",
+          not any(x["id"] == rid for x in other.get("/api/work/requests").get_json()))
+    check("Student submits message and parent phone",
+          s1.post("/api/work/requests/" + rid + "/respond",
+                  json={"message": "I missed the lab because of fever.",
+                        "parentPhone": "9876543210"}).status_code == 200)
+    answers = t1.get("/api/work/responses?request=" + rid).get_json()
+    check("Teacher sees the answer and parent number",
+          len(answers) == 1 and answers[0]["parentPhone"] == "9876543210" and "fever" in answers[0]["message"])
+    check("Student cannot read other answers", s1.get("/api/work/responses?request=" + rid).status_code == 401)
+    check("Admin sees every question", any(x["id"] == rid for x in adm.get("/api/work/requests").get_json()))
+    check("Admin can delete any question", adm.delete("/api/work/requests/" + rid).status_code == 200)
+
 finally:
     if os.path.exists(tmp):
         os.remove(tmp)

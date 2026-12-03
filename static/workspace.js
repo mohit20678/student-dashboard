@@ -8,6 +8,7 @@
   var me = null;
   var subjects = [];
   var notes = [], materials = [], alarms = [], alerts = [], events = [], timetable = [];
+  var absences = [], reqs = [];
   var stats = null;
   var loaded = {};
   var calDate = new Date();
@@ -46,6 +47,7 @@
     var titles = {
       overview: ["Your workspace", "Everything you need, in one place."],
       alerts: ["Alerts & reminders", "Deadlines, low attendance and new grades."],
+      requests: ["Requests & reasons", "Teacher questions and absence reasons."],
       alarms: ["My alarms", "Small reminders you set for yourself."],
       notes: ["Notes", "Private notes, grouped by subject and searchable."],
       calendar: ["Activity calendar", "See what you actually did each day."],
@@ -67,6 +69,7 @@
     if (loaded[name]) return;
     loaded[name] = true;
     if (name === "alerts") loadAlerts();
+    if (name === "requests") loadRequests();
     if (name === "alarms") loadAlarms();
     if (name === "notes") loadNotes();
     if (name === "calendar") loadCalendar();
@@ -132,6 +135,121 @@
           '<a class="btn small ghost" href="' + esc(a.href) + '">Open</a>', a.read ? "read" : "");
       }).join("") : empty("No alerts right now. You are all caught up.");
       if (loaded.overview) renderOverview();
+    }).catch(function (e) { toast(e.message, false); });
+  }
+
+  function renderRedBar() {
+    var bar = document.getElementById("redBar");
+    var pending = absences.filter(function (f) { return f.status === "pending"; });
+    var unanswered = reqs.filter(function (r) {
+      if (me.role !== "student") return false;
+      return !r.answered;
+    });
+    var count = pending.length + unanswered.length;
+    document.getElementById("sideRequests").textContent = count;
+    if (!count) { bar.classList.add("hide"); return; }
+    bar.classList.remove("hide");
+    var text = "";
+    if (pending.length) {
+      var first = pending[0];
+      text = first.fullDay
+        ? "You did not enter college on " + fmt(first.date) + ". Give a reason."
+        : "You were absent in " + esc(first.subject) + " on " + fmt(first.date) + ". Give a reason.";
+      if (pending.length > 1) text += " " + (pending.length - 1) + " more to answer.";
+    } else {
+      text = "Your teacher asked you a question. Answer it now.";
+    }
+    bar.innerHTML = icon("alert") + "<span>" + text + "</span>" +
+      '<a href="#requests" data-go="requests">Open now →</a>';
+    bar.querySelector("[data-go]").onclick = function () { go("requests"); };
+  }
+
+  function loadRequests() {
+    Promise.all([api("/api/work/absences"), api("/api/work/requests")]).then(function (res) {
+      absences = res[0]; reqs = res[1];
+      renderRedBar();
+      if (me.role === "student") renderStudentRequests();
+      else renderTeacherRequests();
+    }).catch(function (e) { toast(e.message, false); });
+  }
+
+  function renderStudentRequests() {
+    document.getElementById("studentRequestArea").classList.remove("hide-role");
+    document.getElementById("teacherRequestArea").classList.add("hide-role");
+    document.getElementById("studentAbsences").innerHTML = absences.length ? absences.map(function (f) {
+      var actions = f.status === "pending"
+        ? '<button class="btn small" data-reason="' + esc(f.id) + '">Give reason</button>'
+        : '<span class="mini-pill">' + esc(f.status) + "</span>";
+      return item("alert", (f.fullDay ? "Full day absence · " : "Absent in " + f.subject + " · ") + fmt(f.date),
+        esc(f.reason || (f.status === "pending" ? "Teacher is waiting for your reason." : "Submitted")), actions);
+    }).join("") : empty("No absence alerts. Nice work.");
+
+    document.getElementById("studentQuestions").innerHTML = reqs.length ? reqs.map(function (r) {
+      var body = "<p>" + esc(r.message).replace(/\n/g, "<br>") + "</p>" +
+        (r.dueDate ? "<small>Due " + esc(fmt(r.dueDate)) + "</small>" : "");
+      var form = '<form class="wform" data-answer-form="' + esc(r.id) + '">' +
+        '<label>Full message<textarea name="message" maxlength="2000" placeholder="Write your full answer here.">' +
+        esc(r.myAnswer || "") + '</textarea></label>' +
+        '<label>Parent phone number<input name="parentPhone" placeholder="10 to 16 digits" value="' +
+        esc(r.myParentPhone || "") + '"></label>' +
+        '<button class="btn primary" type="submit">Submit to teacher</button></form>';
+      return '<div class="item"><div class="item-main"><b>' + esc(r.teacher) + " asked:</b>" + body +
+        (r.answered ? '<span class="mini-pill">answered</span>' : "") + "</div></div>" + form;
+    }).join("") : empty("No questions from your teacher.");
+  }
+
+  function renderTeacherRequests() {
+    document.getElementById("studentRequestArea").classList.add("hide-role");
+    document.getElementById("teacherRequestArea").classList.remove("hide-role");
+    document.getElementById("teacherAbsences").innerHTML = absences.length ? absences.map(function (f) {
+      var actions = '<button class="btn small" data-review="' + esc(f.id) + '" data-action="accept">Accept</button>' +
+        '<button class="btn small ghost" data-review="' + esc(f.id) + '" data-action="ask">Ask again</button>';
+      return item("alert", f.name + " · " + fmt(f.date) + " · " + f.subject,
+        (f.fullDay ? "<b>Full day absence.</b> " : "") +
+        (f.reason ? esc(f.reason) : "<span class='mini-pill'>waiting for reason</span>") +
+        " <small>" + esc(f.status) + "</small>", actions);
+    }).join("") : empty("No absences recorded yet.");
+
+    var classes = Array.from(new Set(absences.map(function (f) { return f.klass; }))).filter(Boolean);
+    document.getElementById("reportClass").innerHTML =
+      '<option value="">All classes</option>' + classes.map(function (k) {
+        return '<option value="' + esc(k) + '">' + esc(k) + "</option>";
+      }).join("");
+
+    var sel = document.getElementById("responseRequest");
+    sel.innerHTML = reqs.length ? reqs.map(function (r) {
+      return '<option value="' + esc(r.id) + '">' + esc(r.message.slice(0, 45)) + "</option>";
+    }).join("") : '<option value="">No questions yet</option>';
+    if (reqs.length) loadResponses(reqs[0].id);
+    loadReport();
+  }
+
+  function loadResponses(rid) {
+    if (!rid) { document.getElementById("responseList").innerHTML = empty("No question selected."); return; }
+    api("/api/work/responses?request=" + encodeURIComponent(rid)).then(function (rows) {
+      document.getElementById("responseList").innerHTML = rows.length ? rows.map(function (r) {
+        return item("user", r.name, "<p>" + esc(r.message) + "</p><small>Parent: " +
+          esc(r.parentPhone) + " · " + esc(fmt(r.submittedAt)) + "</small>");
+      }).join("") : empty("No answers yet.");
+    }).catch(function (e) { toast(e.message, false); });
+  }
+
+  function loadReport() {
+    var klass = document.getElementById("reportClass").value;
+    var day = document.getElementById("reportDate").value;
+    var query = "?" + (klass ? "klass=" + encodeURIComponent(klass) + "&" : "") +
+      (day ? "date=" + encodeURIComponent(day) : "");
+    api("/api/work/report" + query).then(function (rows) {
+      document.getElementById("reportCsv").href = "/api/work/report.csv" + query;
+      document.getElementById("reportTable").innerHTML = rows.length
+        ? '<div class="table-wrap"><table class="report-table"><thead><tr><th>Name</th><th>Date</th>' +
+          "<th>Subject</th><th>Full day</th><th>Reason</th><th>Status</th></tr></thead><tbody>" +
+          rows.map(function (r) {
+            return "<tr><td>" + esc(r.name) + "</td><td>" + esc(fmt(r.date)) + "</td><td>" +
+              esc(r.subject) + "</td><td>" + esc(r.fullDay) + "</td><td>" + esc(r.reason || "—") +
+              "</td><td>" + esc(r.status) + "</td></tr>";
+          }).join("") + "</tbody></table></div>"
+        : empty("No absence records for this filter.");
     }).catch(function (e) { toast(e.message, false); });
   }
 
@@ -319,6 +437,56 @@
       }).then(function () { toast("Alarm added"); f.reset(); loadAlarms(); refreshStats(); })
         .catch(function (err) { toast(err.message, false); });
     };
+    document.getElementById("askForm").onsubmit = function (e) {
+      e.preventDefault();
+      var f = e.target;
+      api("/api/work/requests", "POST", {
+        klass: f.elements.klass.value, message: f.elements.message.value,
+        dueDate: f.elements.dueDate.value
+      }).then(function () { toast("Question sent to the class"); f.reset(); loadRequests(); })
+        .catch(function (err) { toast(err.message, false); });
+    };
+    document.getElementById("studentAbsences").onclick = function (e) {
+      var b = e.target.closest("[data-reason]");
+      if (!b) return;
+      var flag = absences.find(function (x) { return x.id === b.dataset.reason; });
+      openModal({
+        title: flag.fullDay ? "Why were you absent all day?" : "Why were you absent?",
+        subtitle: flag.subject + " · " + fmt(flag.date),
+        body: '<div class="wform"><label>Your reason<textarea id="absReason" maxlength="1000" ' +
+          'placeholder="Write what happened. At least 10 characters."></textarea></label></div>',
+        foot: '<button class="btn" data-cancel>Cancel</button><button class="btn primary" data-send>Send to teacher</button>',
+        onMount: function (root, close) {
+          root.querySelector("[data-cancel]").onclick = close;
+          root.querySelector("[data-send]").onclick = function () {
+            var reason = root.querySelector("#absReason").value.trim();
+            api("/api/work/absences/" + flag.id + "/reason", "POST", { reason: reason })
+              .then(function () { toast("Reason sent"); close(); loadRequests(); })
+              .catch(function (err) { toast(err.message, false); });
+          };
+        }
+      });
+    };
+    document.getElementById("studentQuestions").addEventListener("submit", function (e) {
+      var form = e.target.closest("[data-answer-form]");
+      if (!form) return;
+      e.preventDefault();
+      api("/api/work/requests/" + form.dataset.answerForm + "/respond", "POST", {
+        message: form.elements.message.value, parentPhone: form.elements.parentPhone.value
+      }).then(function () { toast("Answer sent to your teacher"); loadRequests(); })
+        .catch(function (err) { toast(err.message, false); });
+    });
+    document.getElementById("teacherAbsences").onclick = function (e) {
+      var b = e.target.closest("[data-review]");
+      if (!b) return;
+      api("/api/work/absences/" + b.dataset.review + "/review", "POST", { action: b.dataset.action })
+        .then(function () { toast("Saved"); loadRequests(); })
+        .catch(function (err) { toast(err.message, false); });
+    };
+    document.getElementById("responseRequest").onchange = function (e) { loadResponses(e.target.value); };
+    document.getElementById("reportClass").onchange = loadReport;
+    document.getElementById("reportDate").onchange = loadReport;
+
     document.getElementById("alarmList").onclick = function (e) {
       var b = e.target.closest("[data-alarm-del]");
       if (!b) return;
@@ -499,13 +667,15 @@
       document.querySelectorAll(".admin-only").forEach(function (el) {
         if (me.role !== "admin") el.classList.add("hide-role");
       });
-      [subjects, alerts, notes, stats] = await Promise.all([
-        api("/api/work/subjects"), api("/api/work/alerts"), api("/api/work/notes"), api("/api/work/stats")
+      [subjects, alerts, notes, stats, absences, reqs] = await Promise.all([
+        api("/api/work/subjects"), api("/api/work/alerts"), api("/api/work/notes"),
+        api("/api/work/stats"), api("/api/work/absences"), api("/api/work/requests")
       ]);
       bind();
       paintTimer();
+      renderRedBar();
       var hash = (location.hash || "").replace("#", "");
-      if (["overview", "alerts", "alarms", "notes", "calendar", "materials", "timetable", "reports", "search", "backup"].indexOf(hash) < 0) hash = "overview";
+      if (["overview", "alerts", "requests", "alarms", "notes", "calendar", "materials", "timetable", "reports", "search", "backup"].indexOf(hash) < 0) hash = "overview";
       go(hash);
       renderOverview();
       document.getElementById("sideAlerts").textContent = alerts.filter(function (a) { return !a.read; }).length;

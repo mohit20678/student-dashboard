@@ -281,6 +281,14 @@ button { font-family: inherit; }
 .btn[disabled] { opacity: 0.62; pointer-events: none; }
 .btn.small { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
 .ws-link { white-space: nowrap; }
+.red-bar {
+  display: flex; align-items: center; gap: 10px; padding: 12px 15px; margin-bottom: 16px;
+  border-radius: 13px; border: 1px solid #fca5a5; background: var(--danger-soft);
+  color: var(--danger-ink); font-size: 13px; font-weight: 650;
+}
+.red-bar .ico { width: 18px; height: 18px; flex: 0 0 auto; }
+.red-bar a { margin-left: auto; color: inherit; font-weight: 750; }
+.red-bar.hide { display: none; }
 @media (max-width: 620px) { .ws-link { font-size: 0; padding: 8px; } .ws-link .ico { width: 17px; height: 17px; } }
 .btn.ghost {
   background: var(--surface);
